@@ -1,0 +1,76 @@
+---
+import type { Tool } from '@/domain/tools/tool';
+
+interface Props {
+    tool: Tool;
+}
+
+const { tool } = Astro.props;
+---
+
+<article class="card tool-card">
+    <div class="card-content">
+        <div class="media is-align-items-center">
+            <div class="media-left">
+                <span class="icon is-large has-text-primary">
+                    <i class={`fas fa-2x ${tool.icon}`}></i>
+                </span>
+            </div>
+            <div class="media-content">
+                <h3 class="title is-4">
+                    <a class="tool-card-link" href={`/${tool.route}`}>{tool.name}</a>
+                </h3>
+                <p class="subtitle is-6">{tool.summary}</p>
+            </div>
+            <div class="media-right">
+                <span class="icon has-text-grey-light">
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</article>
+
+<style>
+    .tool-card {
+        position: relative;
+        height: 100%;
+        transition:
+            transform 0.15s ease,
+            box-shadow 0.15s ease;
+    }
+
+    .tool-card-link {
+        color: inherit;
+    }
+
+    .tool-card-link::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
+    .tool-card-link:focus-visible {
+        outline: none;
+    }
+
+    .tool-card:has(.tool-card-link:hover) {
+        transform: translateY(-2px);
+        box-shadow: var(--bulma-shadow);
+    }
+
+    .tool-card:has(.tool-card-link:focus-visible) {
+        outline: 3px solid var(--bulma-link);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tool-card {
+            transition: none;
+        }
+
+        .tool-card:has(.tool-card-link:hover) {
+            transform: none;
+        }
+    }
+</style>
