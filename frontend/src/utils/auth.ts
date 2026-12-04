@@ -1,4 +1,4 @@
-import { UserManager } from 'oidc-client-ts';
+import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 
 import { ROUTES } from '@/constants';
 import type { CurrentUser } from '@/domain/auth/current-user';
@@ -9,6 +9,8 @@ const CLIENT_ID = 'fife';
 const FIFE_RESOURCE_INDICATOR = 'https://fi37z0j9pg.execute-api.us-east-1.amazonaws.com/prod';
 const AFTER_LOGIN_URL = `${getRuntimeConfig().baseUrl}/${ROUTES.AUTH_AFTER_LOGIN}`;
 const AFTER_LOGOUT_URL = `${getRuntimeConfig().baseUrl}/`;
+const TOKEN_REFRESH_LEEWAY_SECONDS = 60;
+const TOKEN_REFRESH_LOCK_NAME = 'fife-token-refresh';
 
 const LASSO_AUTH_CONFIG = {
     authority: AUTHORITY,
@@ -16,9 +18,12 @@ const LASSO_AUTH_CONFIG = {
     redirect_uri: AFTER_LOGIN_URL,
     post_logout_redirect_uri: AFTER_LOGOUT_URL,
     response_type: 'code',
-    scope: 'openid profile',
+    scope: 'openid profile offline_access',
     extraQueryParams: { resource: FIFE_RESOURCE_INDICATOR },
     extraTokenParams: { resource: FIFE_RESOURCE_INDICATOR },
+    // Built-in renewal refreshes without `resource`, which yields a token the API rejects.
+    automaticSilentRenew: false,
+    userStore: new WebStorageStateStore({ store: window.localStorage }),
 };
 
 const USER_MANAGER = new UserManager({
@@ -102,8 +107,7 @@ async function signOutRedirect(): Promise<void> {
 }
 
 async function authHeader(): Promise<Record<string, string>> {
-    const userManager = getUserManager();
-    const user = await userManager.getUser();
+    const user = await _getFreshUser();
 
     if (!user) {
         return {};
@@ -121,3 +125,38 @@ export {
     signOutRedirect,
     authHeader,
 };
+
+async function _getFreshUser(): Promise<User | null> {
+    const user = await getUserManager().getUser();
+
+    if (!user || _isFresh(user) || !user.refresh_token) {
+        return user;
+    }
+
+    return _refreshUser();
+}
+
+function _isFresh(user: User): boolean {
+    return (user.expires_in ?? 0) > TOKEN_REFRESH_LEEWAY_SECONDS;
+}
+
+// Lasso rotates refresh tokens and revokes the grant when one is reused,
+// so tabs must not refresh concurrently.
+async function _refreshUser(): Promise<User | null> {
+    return navigator.locks.request(TOKEN_REFRESH_LOCK_NAME, async () => {
+        const userManager = getUserManager();
+        const latestUser = await userManager.getUser();
+
+        if (latestUser && _isFresh(latestUser)) {
+            return latestUser;
+        }
+
+        try {
+            return await userManager.signinSilent({ resource: FIFE_RESOURCE_INDICATOR });
+        } catch (error) {
+            console.error('Error refreshing access token:', error);
+            await userManager.removeUser();
+            return null;
+        }
+    });
+}

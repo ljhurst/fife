@@ -131,4 +131,54 @@ describe('auth', () => {
             );
         });
     });
+
+    describe('authHeader', () => {
+        const expiringUser = { access_token: 'old', refresh_token: 'refresh', expires_in: 10 };
+
+        beforeEach(() => {
+            Object.defineProperty(navigator, 'locks', {
+                value: { request: (_name: string, callback: () => unknown) => callback() },
+                configurable: true,
+            });
+        });
+
+        test('should return the stored token when it is not expiring', async () => {
+            const userManager = auth.getUserManager();
+            userManager.getUser = vi
+                .fn()
+                .mockResolvedValue({ access_token: 'current', expires_in: 3600 });
+            userManager.signinSilent = vi.fn();
+
+            const header = await auth.authHeader();
+
+            expect(header).toEqual({ Authorization: 'Bearer current' });
+            expect(userManager.signinSilent).not.toHaveBeenCalled();
+        });
+
+        test('should refresh with the API resource when the token is expiring', async () => {
+            const userManager = auth.getUserManager();
+            userManager.getUser = vi.fn().mockResolvedValue(expiringUser);
+            userManager.signinSilent = vi.fn().mockResolvedValue({ access_token: 'new' });
+
+            const header = await auth.authHeader();
+
+            expect(header).toEqual({ Authorization: 'Bearer new' });
+            expect(userManager.signinSilent).toHaveBeenCalledWith({
+                resource: expect.stringContaining('execute-api'),
+            });
+        });
+
+        test('should clear the user when the refresh fails', async () => {
+            const userManager = auth.getUserManager();
+            userManager.getUser = vi.fn().mockResolvedValue(expiringUser);
+            userManager.signinSilent = vi.fn().mockRejectedValue(new Error('invalid_grant'));
+            userManager.removeUser = vi.fn().mockResolvedValue(undefined);
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+            const header = await auth.authHeader();
+
+            expect(header).toEqual({});
+            expect(userManager.removeUser).toHaveBeenCalled();
+        });
+    });
 });
