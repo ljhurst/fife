@@ -1,7 +1,10 @@
 ---
 import Logout from '@/components/molecules/auth/Logout/Logout.astro';
 import SignIn from '@/components/molecules/auth/SignIn/SignIn.astro';
-import { SITE_TITLE, ROUTES } from '@/constants';
+import { SITE_TITLE, ROUTES, TOOLS } from '@/constants';
+import { ToolCategory } from '@/domain/tools/tool-category';
+
+const workTools = TOOLS.filter((tool) => tool.category === ToolCategory.WORK);
 ---
 
 <nav
@@ -35,11 +38,15 @@ import { SITE_TITLE, ROUTES } from '@/constants';
     <div class="navbar-menu" :class="{ 'is-active': data.isActive }">
         <div class="navbar-start">
             <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link">Work</a>
+                <a class="navbar-link">{ToolCategory.WORK}</a>
                 <div class="navbar-dropdown">
-                    <a class="navbar-item" href={`/${ROUTES.WORK_401K}`}>401k</a>
-                    <a class="navbar-item" href={`/${ROUTES.WORK_ESPP}`}>ESPP</a>
-                    <a class="navbar-item" href={`/${ROUTES.WORK_PAYCHECK}`}>Paycheck</a>
+                    {
+                        workTools.map((tool) => (
+                            <a class="navbar-item" href={`/${tool.route}`}>
+                                {tool.name}
+                            </a>
+                        ))
+                    }
                 </div>
             </div>
         </div>

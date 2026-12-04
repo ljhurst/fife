@@ -1,21 +1,32 @@
 ---
-import { SITE_TITLE, SITE_DESCRIPTION } from '@/constants';
+import ToolCard from '@/components/molecules/ToolCard/ToolCard.astro';
+import { SITE_TITLE, SITE_DESCRIPTION, TOOLS } from '@/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout>
-    <section class="hero is-fullheight">
+    <section class="hero">
         <div class="hero-body">
-            <div class="container has-text-centered">
-                <div class="columns">
-                    <div class="column"></div>
-                    <div class="column">
-                        <div class="box">
-                            <h1 class="title is-1">{SITE_TITLE}</h1>
-                            <h2 class="subtitle is-2">{SITE_DESCRIPTION}</h2>
-                        </div>
-                    </div>
-                    <div class="column"></div>
+            <div class="container">
+                <h1 class="title is-1">{SITE_TITLE}</h1>
+                <p class="subtitle is-3">{SITE_DESCRIPTION}</p>
+                <p class="is-size-5">Quick, private answers to everyday money questions.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section pt-0" id="tools">
+        <div class="container">
+            <h2 class="title is-4">What you can do</h2>
+            <div class="fixed-grid has-1-cols-mobile has-2-cols-tablet has-3-cols-desktop">
+                <div class="grid">
+                    {
+                        TOOLS.map((tool) => (
+                            <div class="cell">
+                                <ToolCard tool={tool} />
+                            </div>
+                        ))
+                    }
                 </div>
             </div>
         </div>
