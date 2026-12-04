@@ -1,0 +1,30 @@
+---
+description: Bump the frontend version with SemVer in every PR that changes the frontend
+alwaysApply: true
+---
+
+# Versioning
+
+Every PR that changes `frontend/` bumps the version in `frontend/package.json`, using [SemVer](https://semver.org/). Commit the bump separately as "Bump version to X.Y.Z".
+
+Bump with `npm version <major|minor|patch> --no-git-tag-version` in `frontend/`. It updates the lockfile too and doesn't create a tag.
+
+## Which number
+
+While the version is `0.x`:
+
+- **Minor:** new features, including small visible ones (a new icon, a footer item), and any breaking change.
+- **Patch:** bug fixes, refactors, and dependency upgrades.
+
+From `1.0.0` on, breaking changes bump **major**.
+
+## Skip
+
+- Dependabot PRs.
+- PRs that don't touch `frontend/`, or that only change CI, infra, docs, or `.cursor/` rules.
+
+## Examples
+
+- Return to the starting page after sign-in: `0.17.0` to `0.18.0`.
+- Show the version in the footer: `0.18.0` to `0.19.0`.
+- Fix a rounding bug in the ESPP table: patch.
