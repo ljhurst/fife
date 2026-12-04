@@ -1,0 +1,49 @@
+---
+import { ROUTES } from '@/constants';
+
+interface Props {
+    compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<div
+    class="dropdown is-right"
+    :class="{ 'is-active': data.isAccountMenuOpen }"
+    @click.outside="methods.closeAccountMenu"
+    @keydown.escape="methods.closeAccountMenu"
+>
+    <div class="dropdown-trigger">
+        <button
+            class="button is-ghost has-text-text"
+            aria-haspopup="menu"
+            aria-label={compact ? 'Account' : undefined}
+            :aria-expanded="data.isAccountMenuOpen"
+            @click="methods.toggleAccountMenu"
+        >
+            <span class="icon">
+                <i class="fas fa-lg fa-circle-user"></i>
+            </span>
+            {
+                !compact && (
+                    <>
+                        <span x-text="data.currentUser?.givenName" />
+                        <span class="icon is-small">
+                            <i class="fas fa-chevron-down" />
+                        </span>
+                    </>
+                )
+            }
+        </button>
+    </div>
+    <div class="dropdown-menu" role="menu">
+        <div class="dropdown-content">
+            <a class="dropdown-item" href={`/${ROUTES.MY_SETTINGS}`} role="menuitem">Settings</a>
+            <hr class="dropdown-divider" />
+            <button class="dropdown-item" role="menuitem" @click="methods.signOut">
+                Sign out
+            </button>
+        </div>
+    </div>
+</div>
