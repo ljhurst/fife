@@ -1,0 +1,36 @@
+---
+import { ROUTES } from '@/constants';
+---
+
+<div
+    class="dropdown is-right"
+    :class="{ 'is-active': data.isAccountMenuOpen }"
+    @click.outside="methods.closeAccountMenu"
+    @keydown.escape="methods.closeAccountMenu"
+>
+    <div class="dropdown-trigger">
+        <button
+            class="button is-white"
+            aria-haspopup="menu"
+            :aria-expanded="data.isAccountMenuOpen"
+            @click="methods.toggleAccountMenu"
+        >
+            <span class="icon">
+                <i class="fas fa-lg fa-circle-user"></i>
+            </span>
+            <span class="is-hidden-touch" x-text="data.currentUser?.givenName"></span>
+            <span class="icon is-small is-hidden-touch">
+                <i class="fas fa-chevron-down"></i>
+            </span>
+        </button>
+    </div>
+    <div class="dropdown-menu" role="menu">
+        <div class="dropdown-content">
+            <a class="dropdown-item" href={`/${ROUTES.MY_SETTINGS}`} role="menuitem">Settings</a>
+            <hr class="dropdown-divider" />
+            <button class="dropdown-item" role="menuitem" @click="methods.signOut">
+                Sign out
+            </button>
+        </div>
+    </div>
+</div>

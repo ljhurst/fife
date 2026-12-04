@@ -1,71 +1,68 @@
 ---
-import Logout from '@/components/molecules/auth/Logout/Logout.astro';
 import SignIn from '@/components/molecules/auth/SignIn/SignIn.astro';
+import AccountMenu from '@/components/organisms/Navigation/AccountMenu.astro';
 import { SITE_TITLE, ROUTES, TOOLS } from '@/constants';
-import { ToolCategory } from '@/domain/tools/tool-category';
 
-const workTools = TOOLS.filter((tool) => tool.category === ToolCategory.WORK);
+const MENU_ID = 'navbar-menu';
+const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
+
+function isCurrentRoute(route: string): boolean {
+    return currentPath === `/${route}`;
+}
 ---
 
 <nav
-    class="navbar"
-    role="navigation"
+    class="navbar is-spaced has-shadow"
     aria-label="main navigation"
     x-data="navigationXData()"
     x-init="methods.init"
 >
     <div class="navbar-brand">
         <a class="navbar-item" href={ROUTES.HOME}>
-            <span class="has-text-weight-bold">
-                {SITE_TITLE}
-            </span>
+            <span class="is-size-4 has-text-weight-bold">{SITE_TITLE}</span>
         </a>
 
-        <a
-            role="button"
-            class="navbar-burger"
-            aria-label="menu"
-            aria-expanded="false"
-            @click="methods.toggleIsActive"
-            :class="{ 'is-active': data.isActive }"
-        >
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-        </a>
-    </div>
-    <div class="navbar-menu" :class="{ 'is-active': data.isActive }">
-        <div class="navbar-start">
-            <div class="navbar-item has-dropdown is-hoverable">
-                <a class="navbar-link">{ToolCategory.WORK}</a>
-                <div class="navbar-dropdown">
-                    {
-                        workTools.map((tool) => (
-                            <a class="navbar-item" href={`/${tool.route}`}>
-                                {tool.name}
-                            </a>
-                        ))
-                    }
-                </div>
+        <div class="navbar-item is-hidden-desktop is-flex is-align-items-center ml-auto">
+            <div class="mr-2" x-show="!data.currentUser" x-cloak>
+                <SignIn />
             </div>
+            <div class="mr-2" x-show="data.currentUser" x-cloak>
+                <AccountMenu />
+            </div>
+            <button
+                class="button is-white"
+                aria-controls={MENU_ID}
+                :aria-expanded="data.isActive"
+                @click="methods.toggleIsActive"
+            >
+                <span class="icon">
+                    <i class="fas" :class="data.isActive ? 'fa-xmark' : 'fa-bars'"></i>
+                </span>
+                <span>Menu</span>
+            </button>
         </div>
-        <div class="navbar-end">
+    </div>
+
+    <div id={MENU_ID} class="navbar-menu" :class="{ 'is-active': data.isActive }">
+        <div class="navbar-start">
+            {
+                TOOLS.map((tool) => (
+                    <a
+                        class:list={['navbar-item', { 'is-active': isCurrentRoute(tool.route) }]}
+                        href={`/${tool.route}`}
+                        aria-current={isCurrentRoute(tool.route) ? 'page' : undefined}
+                    >
+                        {tool.name}
+                    </a>
+                ))
+            }
+        </div>
+        <div class="navbar-end is-hidden-touch">
             <div class="navbar-item" x-show="!data.currentUser" x-cloak>
                 <SignIn />
             </div>
             <div class="navbar-item" x-show="data.currentUser" x-cloak>
-                <div class="navbar-item has-dropdown is-hoverable">
-                    <a class="navbar-link">
-                        Hello, <span x-text="data.currentUser?.givenName"></span></a
-                    >
-                    <div class="navbar-dropdown">
-                        <a class="navbar-item" href={`/${ROUTES.MY_SETTINGS}`}>Settings</a>
-                    </div>
-                </div>
-                <div class="navbar-item" x-show="data.currentUser" x-cloak>
-                    <Logout />
-                </div>
+                <AccountMenu />
             </div>
         </div>
     </div>
