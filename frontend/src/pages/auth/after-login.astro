@@ -1,19 +1,48 @@
 ---
+import { ROUTES } from '@/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout>
-    <section class="section">
-        <div class="container">Successfully logged in. Redirecting...</div>
+    <section class="hero is-fullheight-with-navbar">
+        <div class="hero-body">
+            <div class="container">
+                <div class="columns is-centered">
+                    <div class="column is-5-tablet is-4-desktop">
+                        <div
+                            class="box has-text-centered"
+                            x-data="afterLoginXData()"
+                            x-init="methods.init"
+                        >
+                            <div x-show="methods.isSigningIn">
+                                <div class="loader is-size-1 mx-auto mb-4"></div>
+                                <p class="subtitle">Signing you in...</p>
+                            </div>
+
+                            <div x-show="methods.hasFailed" x-cloak>
+                                <span class="icon is-large has-text-danger mb-3">
+                                    <i class="fas fa-2x fa-circle-exclamation"></i>
+                                </span>
+                                <h1 class="title is-4">We couldn't sign you in</h1>
+                                <p class="has-text-grey mb-5">
+                                    Your sign-in may have expired. Sign in again, or head back home.
+                                </p>
+                                <div class="buttons is-centered">
+                                    <button class="button is-primary" @click="methods.signIn">
+                                        <span class="icon">
+                                            <i class="fas fa-sign-in-alt"></i>
+                                        </span>
+                                        <span>Sign in</span>
+                                    </button>
+                                    <a class="button is-light" href={ROUTES.HOME}>Go home</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </section>
 </BaseLayout>
 
-<script>
-    import { getUserManager } from '@/utils/auth';
-
-    const userManager = getUserManager();
-
-    await userManager.signinCallback();
-
-    window.location.href = '/';
-</script>
+<script src="./_after-login.client.ts"></script>
