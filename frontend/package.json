@@ -3,7 +3,7 @@
     "description": "Finance for Everyone",
     "author": "Luke Hurst <hurstlj@umich.edu>",
     "type": "module",
-    "version": "0.22.0",
+    "version": "0.22.1",
     "scripts": {
         "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,astro}\" \"test/**/*.ts\"",
         "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,astro}\" \"test/**/*.ts\"",
@@ -19,11 +19,11 @@
         "astro": "astro"
     },
     "dependencies": {
-        "@astrojs/alpinejs": "^0.5.0",
+        "@astrojs/alpinejs": "^1.0.0",
         "@fortawesome/fontawesome-free": "^6.7.2",
         "@types/alpinejs": "^3.17.0",
         "alpinejs": "^3.17.5",
-        "astro": "^5.18.2",
+        "astro": "^7.4.14",
         "bulma": "^1.0.4",
         "oidc-client-ts": "^3.5.0"
     },
