@@ -73,6 +73,47 @@ describe('auth', () => {
         });
     });
 
+    describe('signInRedirect', () => {
+        test('should save the current path as the return path', async () => {
+            const userManager = auth.getUserManager();
+            userManager.signinRedirect = vi.fn().mockResolvedValue(undefined);
+            window.history.pushState({}, '', '/work/paycheck/?tab=1#top');
+
+            await auth.signInRedirect();
+
+            expect(userManager.signinRedirect).toHaveBeenCalledWith({
+                state: { returnTo: '/work/paycheck/?tab=1#top' },
+            });
+        });
+    });
+
+    describe('completeSignIn', () => {
+        test('should return the saved return path', async () => {
+            const userManager = auth.getUserManager();
+            userManager.signinCallback = vi
+                .fn()
+                .mockResolvedValue({ state: { returnTo: '/work/paycheck/' } });
+
+            const returnTo = await auth.completeSignIn();
+
+            expect(returnTo).toBe('/work/paycheck/');
+        });
+
+        test.each([
+            ['an external path', { state: { returnTo: '//evil.com' } }],
+            ['a backslash path', { state: { returnTo: '/\\evil.com' } }],
+            ['the callback page', { state: { returnTo: '/auth/after-login/?code=1' } }],
+            ['missing state', {}],
+        ])('should return home for %s', async (_, user) => {
+            const userManager = auth.getUserManager();
+            userManager.signinCallback = vi.fn().mockResolvedValue(user);
+
+            const returnTo = await auth.completeSignIn();
+
+            expect(returnTo).toBe('/');
+        });
+    });
+
     describe('signOutRedirect', () => {
         test('should clear user and redirect via RP-initiated logout', async () => {
             const userManager = auth.getUserManager();

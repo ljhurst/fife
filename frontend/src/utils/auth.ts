@@ -25,6 +25,10 @@ const USER_MANAGER = new UserManager({
     ...LASSO_AUTH_CONFIG,
 });
 
+interface SignInState {
+    returnTo: string;
+}
+
 function getUserManager(): UserManager {
     return USER_MANAGER;
 }
@@ -53,6 +57,37 @@ async function isAuthenticated(): Promise<boolean> {
     return currentUser !== null;
 }
 
+async function signInRedirect(): Promise<void> {
+    const { pathname, search, hash } = window.location;
+    const state: SignInState = { returnTo: `${pathname}${search}${hash}` };
+
+    await getUserManager().signinRedirect({ state });
+}
+
+async function completeSignIn(): Promise<string> {
+    const user = await getUserManager().signinCallback();
+    const state = user?.state as SignInState | undefined;
+
+    return toSafeReturnPath(state?.returnTo);
+}
+
+function toSafeReturnPath(returnTo: string | undefined): string {
+    if (!returnTo) {
+        return ROUTES.HOME;
+    }
+
+    const origin = getRuntimeConfig().baseUrl;
+    const url = new URL(returnTo, origin);
+    const isSameOrigin = url.origin === origin;
+    const isCallbackPage = url.pathname.startsWith(`/${ROUTES.AUTH_AFTER_LOGIN}`);
+
+    if (!isSameOrigin || isCallbackPage) {
+        return ROUTES.HOME;
+    }
+
+    return `${url.pathname}${url.search}${url.hash}`;
+}
+
 async function signOutRedirect(): Promise<void> {
     const userManager = getUserManager();
 
@@ -77,4 +112,12 @@ async function authHeader(): Promise<Record<string, string>> {
     return { Authorization: `Bearer ${user.access_token}` };
 }
 
-export { getUserManager, getCurrentUser, isAuthenticated, signOutRedirect, authHeader };
+export {
+    getUserManager,
+    getCurrentUser,
+    isAuthenticated,
+    signInRedirect,
+    completeSignIn,
+    signOutRedirect,
+    authHeader,
+};
