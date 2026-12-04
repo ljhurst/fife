@@ -1,8 +1,9 @@
 import type { Tool } from '@/domain/tools/tool';
 import { ToolCategory } from '@/domain/tools/tool-category';
 
+const SITE_NAME = 'FiFE';
 const SITE_EMOJI = '🪈';
-const SITE_TITLE = `FiFE ${SITE_EMOJI}`;
+const SITE_TITLE = `${SITE_NAME} ${SITE_EMOJI}`;
 const SITE_DESCRIPTION = 'Finance for Everyone';
 
 const ROUTES = Object.freeze({
@@ -38,4 +39,4 @@ const TOOLS: readonly Tool[] = Object.freeze([
     },
 ]);
 
-export { SITE_EMOJI, SITE_TITLE, SITE_DESCRIPTION, ROUTES, TOOLS };
+export { SITE_NAME, SITE_EMOJI, SITE_TITLE, SITE_DESCRIPTION, ROUTES, TOOLS };

@@ -2,7 +2,7 @@
 import '@/styles/global.css';
 import { version } from '../../package.json';
 import Navigation from '@/components/organisms/Navigation/Navigation.astro';
-import { SITE_EMOJI, SITE_DESCRIPTION } from '@/constants';
+import { SITE_NAME, SITE_EMOJI, SITE_DESCRIPTION } from '@/constants';
 import { generateEmojiFaviconURL } from '@/utils/favicon';
 
 const faviconURL = generateEmojiFaviconURL(SITE_EMOJI);
@@ -16,12 +16,14 @@ const faviconURL = generateEmojiFaviconURL(SITE_EMOJI);
         <link rel="icon" href={faviconURL} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="generator" content={Astro.generator} />
-        <title>{SITE_DESCRIPTION}</title>
+        <title>{`${SITE_NAME} · ${SITE_DESCRIPTION}`}</title>
     </head>
-    <body>
+    <body class="is-flex is-flex-direction-column">
         <Navigation />
 
-        <slot />
+        <main class="is-flex-grow-1 is-flex is-flex-direction-column">
+            <slot />
+        </main>
 
         <footer class="footer">
             <div class="level">
@@ -51,3 +53,9 @@ const faviconURL = generateEmojiFaviconURL(SITE_EMOJI);
         </footer>
     </body>
 </html>
+
+<style is:global>
+    body {
+        min-height: 100dvh;
+    }
+</style>

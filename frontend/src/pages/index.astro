@@ -1,6 +1,6 @@
 ---
 import ToolCard from '@/components/molecules/ToolCard/ToolCard.astro';
-import { SITE_TITLE, SITE_DESCRIPTION, TOOLS } from '@/constants';
+import { SITE_DESCRIPTION, TOOLS } from '@/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
@@ -8,9 +8,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     <section class="hero">
         <div class="hero-body">
             <div class="container">
-                <h1 class="title is-1">{SITE_TITLE}</h1>
-                <p class="subtitle is-3">{SITE_DESCRIPTION}</p>
-                <p class="is-size-5">Quick, private answers to everyday money questions.</p>
+                <h1 class="title is-1">{SITE_DESCRIPTION}</h1>
+                <p class="subtitle is-4">Quick, private answers to everyday money questions.</p>
             </div>
         </div>
     </section>
