@@ -27,10 +27,10 @@ function isCurrentRoute(route: string): boolean {
                 <SignIn />
             </div>
             <div class="mr-2" x-show="data.currentUser" x-cloak>
-                <AccountMenu />
+                <AccountMenu compact />
             </div>
             <button
-                class="button is-white"
+                class="button"
                 aria-controls={MENU_ID}
                 :aria-expanded="data.isActive"
                 @click="methods.toggleIsActive"

@@ -1,5 +1,11 @@
 ---
 import { ROUTES } from '@/constants';
+
+interface Props {
+    compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
 ---
 
 <div
@@ -10,18 +16,25 @@ import { ROUTES } from '@/constants';
 >
     <div class="dropdown-trigger">
         <button
-            class="button is-white"
+            class="button is-ghost has-text-grey-dark"
             aria-haspopup="menu"
+            aria-label={compact ? 'Account' : undefined}
             :aria-expanded="data.isAccountMenuOpen"
             @click="methods.toggleAccountMenu"
         >
             <span class="icon">
                 <i class="fas fa-lg fa-circle-user"></i>
             </span>
-            <span class="is-hidden-touch" x-text="data.currentUser?.givenName"></span>
-            <span class="icon is-small is-hidden-touch">
-                <i class="fas fa-chevron-down"></i>
-            </span>
+            {
+                !compact && (
+                    <>
+                        <span x-text="data.currentUser?.givenName" />
+                        <span class="icon is-small">
+                            <i class="fas fa-chevron-down" />
+                        </span>
+                    </>
+                )
+            }
         </button>
     </div>
     <div class="dropdown-menu" role="menu">
