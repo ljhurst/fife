@@ -31,6 +31,16 @@ Finance for Everyone
 - `frontend/web`: the app
 - `frontend/core` (`@fife/core`): the finance calculations, with no browser dependencies
 
+### Layers
+
+Dependencies point upward: a layer may import from the ones above it, never below.
+
+```
+core                      finance rules; no browser, HTTP or formatting
+api/, format/, auth.ts    talk to the outside world; never import UI
+ui/, pages/, components/, layouts/
+```
+
 ### Framework
 
 The app is built with [Astro](https://astro.build/). Run locally with

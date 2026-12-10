@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { sortArrayOfObjectsByKey } from '@/utils/array';
+import { sortArrayOfObjectsByKey } from '@/ui/array';
 
 describe('array', () => {
     describe('sortArrayOfObjectsByKey', () => {

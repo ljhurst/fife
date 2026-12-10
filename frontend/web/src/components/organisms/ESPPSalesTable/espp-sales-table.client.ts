@@ -1,6 +1,6 @@
 import Alpine from 'alpinejs';
 
-import type { XData } from '@/domain/components/x-data';
+import type { XData } from '@/ui/x-data';
 
 type ESPPSalesTableXData = XData<{}, {}>;
 

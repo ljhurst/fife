@@ -1,7 +1,7 @@
 import Alpine from 'alpinejs';
 
-import type { XData } from '@/domain/components/x-data';
-import { signInRedirect } from '@/utils/auth';
+import { signInRedirect } from '@/auth';
+import type { XData } from '@/ui/x-data';
 
 type SignInXData = XData<
     {},

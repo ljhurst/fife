@@ -11,10 +11,10 @@ import {
     ESPPTaxOutcome,
 } from '@fife/core';
 
-import { type TableRowUIState } from '@/domain/ui/table-row-state';
-import { sortArrayOfObjectsByKey } from '@/utils/array';
-import { formatDateYYYYMMDD } from '@/utils/date';
-import { formatUSD, round } from '@/utils/number';
+import { formatDateYYYYMMDD } from '@/format/date';
+import { formatUSD, round } from '@/format/number';
+import { sortArrayOfObjectsByKey } from '@/ui/array';
+import { type TableRowUIState } from '@/ui/table-row-state';
 
 // A lot has a discount before there is any price to measure a market gain against.
 type KnownGains = Pick<ESPPGains, 'discountAmount'> & Partial<ESPPGains>;

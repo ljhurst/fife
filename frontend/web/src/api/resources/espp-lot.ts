@@ -1,9 +1,10 @@
 import { parseLot, type ESPPLot, type ESPPLotRecord, type NewESPPLot } from '@fife/core';
 
-import { API_HOST, CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
-import { authHeader } from '@/utils/auth';
-import { deleteCachedItem, getCacheKey, getCachedItem, setCachedItem } from '@/utils/cache';
-import { formatDateYYYYMMDD } from '@/utils/date';
+import { deleteCachedItem, getCacheKey, getCachedItem, setCachedItem } from '@/api/cache';
+import { CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
+import { authHeader } from '@/auth';
+import { API_URL } from '@/constants';
+import { formatDateYYYYMMDD } from '@/format/date';
 
 async function list(userId: string): Promise<ESPPLot[]> {
     const cacheKey = getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]);
@@ -13,7 +14,7 @@ async function list(userId: string): Promise<ESPPLot[]> {
         return cachedRecords.map(parseLot);
     }
 
-    const response = await fetch(`${API_HOST}/user/espp-lot`, {
+    const response = await fetch(`${API_URL}/user/espp-lot`, {
         headers: await authHeader(),
     });
 
@@ -29,7 +30,7 @@ async function list(userId: string): Promise<ESPPLot[]> {
 }
 
 async function create(userId: string, lot: NewESPPLot): Promise<void> {
-    const response = await fetch(`${API_HOST}/espp/lot`, {
+    const response = await fetch(`${API_URL}/espp/lot`, {
         method: 'POST',
         headers: {
             ...(await authHeader()),
@@ -50,7 +51,7 @@ async function create(userId: string, lot: NewESPPLot): Promise<void> {
 }
 
 async function remove(userId: string, lotId: string): Promise<void> {
-    const response = await fetch(`${API_HOST}/espp/lot/${lotId}`, {
+    const response = await fetch(`${API_URL}/espp/lot/${lotId}`, {
         method: 'DELETE',
         headers: await authHeader(),
     });

@@ -1,8 +1,8 @@
 import { parseNewLot } from '@fife/core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { API_HOST } from '@/api/constants';
 import { create, list, remove } from '@/api/resources/espp-lot';
+import { API_URL } from '@/constants';
 
 describe('espp-lot', () => {
     const mockUserId = 'user-123';
@@ -40,7 +40,7 @@ describe('espp-lot', () => {
             expect(await list(mockUserId)).toEqual(expected);
 
             expect(global.fetch).toHaveBeenCalledTimes(1);
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/user/espp-lot`, {
+            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/user/espp-lot`, {
                 headers: {},
             });
         });
@@ -63,7 +63,7 @@ describe('espp-lot', () => {
 
             await create(mockUserId, mockNewLot);
 
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/espp/lot`, {
+            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/espp/lot`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -92,7 +92,7 @@ describe('espp-lot', () => {
 
             await remove(mockUserId, mockLotId);
 
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/espp/lot/${mockLotId}`, {
+            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/espp/lot/${mockLotId}`, {
                 method: 'DELETE',
                 headers: {},
             });

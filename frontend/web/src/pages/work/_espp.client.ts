@@ -7,26 +7,24 @@ import {
 } from '@fife/core';
 
 import { create, list, remove } from '@/api/resources/espp-lot';
-import type { CurrentUser } from '@/domain/auth/current-user';
-import type { XData } from '@/domain/components/x-data';
+import type { CurrentUser } from '@/auth';
+import { getCurrentUser } from '@/auth';
+import { csvToJson, read } from '@/pages/work/_espp.csv';
 import {
     ESPP_PURCHASE_INPUT_REQUIRED_FIELDS,
     createESPPPurchaseInput,
     isESPPPurchaseInputValid,
     type ESPPPurchaseInput,
-} from '@/domain/espp/espp-purchase-raw';
+} from '@/pages/work/_espp.form';
 import {
     convertLotsToUIState,
     convertSalesToUIState,
     type ESPPPurchaseTaxesUI,
     type ESPPSaleTaxesUI,
-} from '@/pages/work/_espp.utils';
-import { register } from '@/utils/alpine-components';
-import { isLastElement } from '@/utils/array';
-import { getCurrentUser } from '@/utils/auth';
-import { csvToJson } from '@/utils/data';
-import { read } from '@/utils/file';
-import { arrayToCommaSeparatedString } from '@/utils/string';
+} from '@/pages/work/_espp.view';
+import { register } from '@/ui/alpine';
+import { isLastElement } from '@/ui/array';
+import type { XData } from '@/ui/x-data';
 
 type PurchaseTableXData = XData<
     {
@@ -137,7 +135,7 @@ function purchaseTableXData(): PurchaseTableXData {
                 this.methods.renderTables.bind(this)();
             },
             displayRequiredFields(): string {
-                return arrayToCommaSeparatedString(ESPP_PURCHASE_INPUT_REQUIRED_FIELDS);
+                return ESPP_PURCHASE_INPUT_REQUIRED_FIELDS.join(', ');
             },
             openNewLotModal(this: PurchaseTableXData): void {
                 this.data.isNewLotModalActive = true;

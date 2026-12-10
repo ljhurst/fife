@@ -5,7 +5,7 @@ import {
     createESPPPurchaseInput,
     isESPPPurchaseInputValid,
     type ESPPPurchaseInput,
-} from '@/domain/espp/espp-purchase-raw';
+} from '@/pages/work/_espp.form';
 
 describe('espp-purchase-raw', () => {
     describe('createESPPPurchaseInput', () => {

@@ -1,7 +1,9 @@
 import { PaySchedule } from '@fife/core';
 
-import type { Tool } from '@/domain/tools/tool';
-import { ToolCategory } from '@/domain/tools/tool-category';
+import type { Tool } from '@/ui/tool';
+import { ToolCategory } from '@/ui/tool';
+
+const API_URL = 'https://fi37z0j9pg.execute-api.us-east-1.amazonaws.com/prod';
 
 const SITE_NAME = 'FiFE';
 const SITE_EMOJI = '🪈';
@@ -49,4 +51,13 @@ const PAY_SCHEDULE_OPTIONS = Object.freeze([
     { value: PaySchedule.MONTHLY, label: 'Monthly' },
 ]);
 
-export { PAY_SCHEDULE_OPTIONS, SITE_NAME, SITE_EMOJI, SITE_TITLE, SITE_DESCRIPTION, ROUTES, TOOLS };
+export {
+    API_URL,
+    PAY_SCHEDULE_OPTIONS,
+    SITE_NAME,
+    SITE_EMOJI,
+    SITE_TITLE,
+    SITE_DESCRIPTION,
+    ROUTES,
+    TOOLS,
+};

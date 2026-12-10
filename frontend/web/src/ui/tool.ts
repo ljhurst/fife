@@ -1,4 +1,6 @@
-import type { ToolCategory } from '@/domain/tools/tool-category';
+enum ToolCategory {
+    WORK = 'Work',
+}
 
 interface Tool {
     name: string;
@@ -8,4 +10,5 @@ interface Tool {
     category: ToolCategory;
 }
 
+export { ToolCategory };
 export type { Tool };

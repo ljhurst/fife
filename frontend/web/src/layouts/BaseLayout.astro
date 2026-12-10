@@ -3,7 +3,7 @@ import '@/styles/global.css';
 import { version } from '../../package.json';
 import Navigation from '@/components/organisms/Navigation/Navigation.astro';
 import { SITE_NAME, SITE_EMOJI, SITE_DESCRIPTION } from '@/constants';
-import { generateEmojiFaviconURL } from '@/utils/favicon';
+import { generateEmojiFaviconURL } from '@/ui/favicon';
 
 const faviconURL = generateEmojiFaviconURL(SITE_EMOJI);
 ---

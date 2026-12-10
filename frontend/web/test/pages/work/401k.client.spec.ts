@@ -6,7 +6,7 @@ type Component = any;
 
 const components = vi.hoisted(() => new Map<string, () => Component>());
 
-vi.mock('@/utils/alpine-components', () => ({
+vi.mock('@/ui/alpine', () => ({
     register: (name: string, component: () => Component): void => {
         components.set(name, component);
     },

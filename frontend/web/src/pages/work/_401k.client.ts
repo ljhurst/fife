@@ -6,11 +6,11 @@ import {
 } from '@fife/core';
 
 import { get } from '@/api/resources/user';
-import type { XData } from '@/domain/components/x-data';
-import { register } from '@/utils/alpine-components';
-import { getCurrentUser } from '@/utils/auth';
-import { hasAllValues } from '@/utils/form';
-import { formatUSD } from '@/utils/number';
+import { getCurrentUser } from '@/auth';
+import { formatUSD } from '@/format/number';
+import { register } from '@/ui/alpine';
+import { hasAllValues } from '@/ui/form';
+import type { XData } from '@/ui/x-data';
 
 interface BreakdownItem {
     label: string;

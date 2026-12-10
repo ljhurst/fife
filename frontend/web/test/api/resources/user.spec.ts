@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { API_HOST } from '@/api/constants';
 import { get, update } from '@/api/resources/user';
-import type { RawUserSettings, Settings } from '@/domain/user/user-settings';
+import type { RawUserSettings, Settings } from '@/api/user-settings';
+import { API_URL } from '@/constants';
 
 describe('user', () => {
     const mockUserId = 'user-123';
@@ -45,7 +45,7 @@ describe('user', () => {
 
             const result = await get(mockUserId);
 
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/user`, { headers: {} });
+            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/user`, { headers: {} });
 
             expect(result).toEqual(mockParsedUserSettings);
 

@@ -1,14 +1,12 @@
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 
-import { ROUTES } from '@/constants';
-import type { CurrentUser } from '@/domain/auth/current-user';
-import { getRuntimeConfig } from '@/utils/runtime';
+import { API_URL, ROUTES } from '@/constants';
 
 const AUTHORITY = 'https://lasso.bylukehurst.com/';
 const CLIENT_ID = 'fife';
-const FIFE_RESOURCE_INDICATOR = 'https://fi37z0j9pg.execute-api.us-east-1.amazonaws.com/prod';
-const AFTER_LOGIN_URL = `${getRuntimeConfig().baseUrl}/${ROUTES.AUTH_AFTER_LOGIN}`;
-const AFTER_LOGOUT_URL = `${getRuntimeConfig().baseUrl}/`;
+const FIFE_RESOURCE_INDICATOR = API_URL;
+const AFTER_LOGIN_URL = `${window.location.origin}/${ROUTES.AUTH_AFTER_LOGIN}`;
+const AFTER_LOGOUT_URL = `${window.location.origin}/`;
 const TOKEN_REFRESH_LEEWAY_SECONDS = 60;
 const TOKEN_REFRESH_LOCK_NAME = 'fife-token-refresh';
 
@@ -29,6 +27,11 @@ const LASSO_AUTH_CONFIG = {
 const USER_MANAGER = new UserManager({
     ...LASSO_AUTH_CONFIG,
 });
+
+interface CurrentUser {
+    id: string;
+    givenName: string;
+}
 
 interface SignInState {
     returnTo: string;
@@ -81,7 +84,7 @@ function toSafeReturnPath(returnTo: string | undefined): string {
         return ROUTES.HOME;
     }
 
-    const origin = getRuntimeConfig().baseUrl;
+    const origin = window.location.origin;
     const url = new URL(returnTo, origin);
     const isSameOrigin = url.origin === origin;
     const isCallbackPage = url.pathname.startsWith(`/${ROUTES.AUTH_AFTER_LOGIN}`);
@@ -125,6 +128,7 @@ export {
     signOutRedirect,
     authHeader,
 };
+export type { CurrentUser };
 
 async function _getFreshUser(): Promise<User | null> {
     const user = await getUserManager().getUser();

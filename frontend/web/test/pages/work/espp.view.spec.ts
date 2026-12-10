@@ -5,7 +5,7 @@ import {
     convertLotsToUIState,
     convertSalesToUIState,
     type ESPPTaxesUI,
-} from '@/pages/work/_espp.utils';
+} from '@/pages/work/_espp.view';
 
 const LOT: ESPPLot = parseLot({
     id: '1',

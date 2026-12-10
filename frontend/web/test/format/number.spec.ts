@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatPercent, formatUSD, round } from '@/utils/number';
+import { formatPercent, formatUSD, round } from '@/format/number';
 
 describe('number', () => {
     describe('formatUSD', () => {

@@ -5,10 +5,10 @@ import {
 } from '@fife/core';
 
 import { get } from '@/api/resources/user';
-import type { XData } from '@/domain/components/x-data';
-import { register } from '@/utils/alpine-components';
-import { getCurrentUser } from '@/utils/auth';
-import { hasAllValues } from '@/utils/form';
+import { getCurrentUser } from '@/auth';
+import { register } from '@/ui/alpine';
+import { hasAllValues } from '@/ui/form';
+import type { XData } from '@/ui/x-data';
 
 interface ParsedPaycheckInput {
     paySchedule: string;
