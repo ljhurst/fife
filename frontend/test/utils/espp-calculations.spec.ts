@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
+import { ESPPDispositionName } from '@/domain/espp/espp-disposition-name';
 import { ESPPTaxOutcome } from '@/domain/espp/espp-tax-outcome';
 import {
     loadESPPPurchasesTaxes,
     updateMarketDependentValues,
     clearMarketDependentValues,
+    createESPPSaleTaxes,
 } from '@/utils/espp-calculations';
-import type { ESPPPurchaseTaxes } from '@/utils/espp-calculations';
+import type { ESPPDispositions, ESPPPurchaseTaxes } from '@/utils/espp-calculations';
 
 const MOCK_ESPP_PURCHASES = [
     {
@@ -28,6 +30,32 @@ const MOCK_ESPP_PURCHASES = [
         shares: '149.85',
     },
 ];
+
+const LOSS_PURCHASE = {
+    id: '3',
+    grantDate: '2023-04-01',
+    purchaseDate: '2023-09-30',
+    offerStartPrice: '100',
+    offerEndPrice: '110',
+    purchasePrice: '85',
+    shares: '10',
+};
+
+function dispositionsAt(marketPrice: number, shares: string): ESPPDispositions {
+    const { purchases } = loadESPPPurchasesTaxes([{ ...LOSS_PURCHASE, shares }]);
+    const [purchase] = updateMarketDependentValues(purchases, marketPrice);
+
+    return guardPurchaseTaxTestObject(purchase).dispositions!;
+}
+
+function dispositionNameForSaleOn(date: string): ESPPDispositionName {
+    const purchase = guardPurchaseTaxTestObject(
+        loadESPPPurchasesTaxes([LOSS_PURCHASE]).purchases[0],
+    );
+    purchase.sales = [{ id: 's', date: new Date(date), price: 120, shares: 10 }];
+
+    return createESPPSaleTaxes(purchase)[0]!.disposition.name;
+}
 
 function guardPurchaseTaxTestObject(
     testPurchase: ESPPPurchaseTaxes | undefined,
@@ -262,6 +290,39 @@ describe('espp-calculations', () => {
                 expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
             },
         );
+    });
+
+    describe('capital losses', () => {
+        test('should not report ordinary income on a qualifying loss', () => {
+            const { taxes } = dispositionsAt(70, '10').qualifying;
+
+            expect(taxes.ordinaryIncome).toBe(0);
+            expect(taxes.ltcg).toBeCloseTo(-36, 2);
+            expect(taxes.total).toBeCloseTo(-36, 2);
+            expect(taxes.lossCarryforward).toBe(0);
+        });
+
+        test('should offset at most $3,000 of income and carry the rest forward', () => {
+            const { disqualifyingSTCG, disqualifyingLTCG, qualifying } = dispositionsAt(60, '100');
+
+            expect(disqualifyingSTCG.taxes.stcg).toBeCloseTo(-720, 2);
+            expect(disqualifyingSTCG.taxes.lossCarryforward).toBeCloseTo(2000, 2);
+            expect(disqualifyingLTCG.taxes.ltcg).toBeCloseTo(-720, 2);
+            expect(disqualifyingLTCG.taxes.lossCarryforward).toBeCloseTo(2000, 2);
+            expect(qualifying.taxes.ltcg).toBeCloseTo(-600, 2);
+            expect(qualifying.taxes.lossCarryforward).toBe(0);
+        });
+    });
+
+    describe('createESPPSaleTaxes', () => {
+        test.each([
+            ['2024-09-30', ESPPDispositionName.DISQUALIFYING_STCG],
+            ['2024-10-01', ESPPDispositionName.DISQUALIFYING_LTCG],
+            ['2025-04-01', ESPPDispositionName.DISQUALIFYING_LTCG],
+            ['2025-04-02', ESPPDispositionName.QUALIFYING],
+        ])('should classify a sale on %s as %s', (date, expected) => {
+            expect(dispositionNameForSaleOn(date)).toBe(expected);
+        });
     });
 
     describe('clearMarketDependentValues', () => {

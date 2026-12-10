@@ -192,15 +192,22 @@ function _convertTaxestoDetailsUI(taxes: ESPPTaxes): ESPPDetailsUI[] {
 
     if (taxes.stcg) {
         details.push({
-            label: 'STCG',
+            label: taxes.stcg < 0 ? 'STCG loss (offsets income)' : 'STCG',
             amount: formatUSD(taxes.stcg),
         });
     }
 
     if (taxes.ltcg) {
         details.push({
-            label: 'LTCG',
+            label: taxes.ltcg < 0 ? 'LTCG loss (offsets income)' : 'LTCG',
             amount: formatUSD(taxes.ltcg),
+        });
+    }
+
+    if (taxes.lossCarryforward) {
+        details.push({
+            label: 'Loss carried forward (not in total)',
+            amount: formatUSD(taxes.lossCarryforward),
         });
     }
 
