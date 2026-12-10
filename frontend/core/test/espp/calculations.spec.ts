@@ -3,12 +3,11 @@ import { describe, expect, test } from 'vitest';
 import {
     ESPPDispositionName,
     ESPPTaxOutcome,
-    clearMarketDependentValues,
-    createESPPSaleTaxes,
-    loadESPPPurchasesTaxes,
-    updateMarketDependentValues,
+    calculateSaleOutcome,
+    calculateScenario,
+    parseLot,
 } from '#/index.ts';
-import type { ESPPDispositions, ESPPPurchaseTaxes } from '#/index.ts';
+import type { ESPPDispositions } from '#/index.ts';
 
 const MOCK_ESPP_PURCHASES = [
     {
@@ -42,67 +41,35 @@ const LOSS_PURCHASE = {
 };
 
 function dispositionsAt(marketPrice: number, shares: string): ESPPDispositions {
-    const { purchases } = loadESPPPurchasesTaxes([{ ...LOSS_PURCHASE, shares }]);
-    const [purchase] = updateMarketDependentValues(purchases, marketPrice);
-
-    return guardPurchaseTaxTestObject(purchase).dispositions!;
+    return calculateScenario(parseLot({ ...LOSS_PURCHASE, shares }), marketPrice).dispositions;
 }
 
 function dispositionNameForSaleOn(date: string): ESPPDispositionName {
-    const purchase = guardPurchaseTaxTestObject(
-        loadESPPPurchasesTaxes([LOSS_PURCHASE]).purchases[0],
-    );
-    purchase.sales = [{ id: 's', date: new Date(date), price: 120, shares: 10 }];
+    const sale = { id: 's', date: new Date(date), price: 120, shares: 10 };
 
-    return createESPPSaleTaxes(purchase)[0]!.disposition.name;
-}
-
-function guardPurchaseTaxTestObject(
-    testPurchase: ESPPPurchaseTaxes | undefined,
-): ESPPPurchaseTaxes {
-    if (!testPurchase || !testPurchase.offerEndPrice) {
-        throw new Error('Data needed for test is not available');
-    }
-
-    return testPurchase;
+    return calculateSaleOutcome(parseLot(LOSS_PURCHASE), sale).disposition.name;
 }
 
 describe('espp-calculations', () => {
-    describe('updateMarketDependentValues', () => {
+    describe('calculateScenario', () => {
         test(
             'should calculate cases where offering start price is less than offering end price' +
                 ' and market price is flat',
             async () => {
-                const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-                const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[0]);
+                const lot = parseLot(MOCK_ESPP_PURCHASES[0]!);
 
-                const marketPrice = testPurchase.offerEndPrice;
+                const marketPrice = lot.offerEndPrice;
 
-                updateMarketDependentValues(purchasesTaxes, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, marketPrice);
 
-                if (!testPurchase.dispositions) {
-                    throw new Error('Dispositions should not be undefined');
-                }
-
-                expect(testPurchase.purchaseMarketPrice).toBe(testPurchase.offerStartPrice);
-                expect(testPurchase.gains.discountAmount).toBeCloseTo(4773.42, 2);
-                expect(testPurchase.gains.market).toBe(0);
-                expect(testPurchase.dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(
-                    1145.62,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingSTCG.outcome).toBe(
-                    ESPPTaxOutcome.BETTER,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(
-                    1145.62,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.outcome).toBe(
-                    ESPPTaxOutcome.BETTER,
-                );
-                expect(testPurchase.dispositions.qualifying.taxes.total).toBeCloseTo(824.33, 2);
-                expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
+                expect(gains.market).toBe(0);
+                expect(dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(1145.62, 2);
+                expect(dispositions.disqualifyingSTCG.outcome).toBe(ESPPTaxOutcome.BETTER);
+                expect(dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(1145.62, 2);
+                expect(dispositions.disqualifyingLTCG.outcome).toBe(ESPPTaxOutcome.BETTER);
+                expect(dispositions.qualifying.taxes.total).toBeCloseTo(824.33, 2);
+                expect(dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
             },
         );
 
@@ -110,36 +77,20 @@ describe('espp-calculations', () => {
             'should calculate cases where offering start price is less than offering end price' +
                 ' and market price is up',
             async () => {
-                const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-                const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[0]);
+                const lot = parseLot(MOCK_ESPP_PURCHASES[0]!);
 
-                const marketPrice = testPurchase.offerEndPrice + 5;
+                const marketPrice = lot.offerEndPrice + 5;
 
-                updateMarketDependentValues(purchasesTaxes, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, marketPrice);
 
-                if (!testPurchase.dispositions) {
-                    throw new Error('Dispositions should not be undefined');
-                }
-
-                expect(testPurchase.purchaseMarketPrice).toBe(testPurchase.offerStartPrice);
-                expect(testPurchase.gains.discountAmount).toBeCloseTo(4773.42, 2);
-                expect(testPurchase.gains.market).toBeCloseTo(482.65, 2);
-                expect(testPurchase.dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(
-                    1261.46,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingSTCG.outcome).toBe(
-                    ESPPTaxOutcome.GOOD,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(
-                    1218.02,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.outcome).toBe(
-                    ESPPTaxOutcome.BETTER,
-                );
-                expect(testPurchase.dispositions.qualifying.taxes.total).toBeCloseTo(896.73, 2);
-                expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
+                expect(gains.market).toBeCloseTo(482.65, 2);
+                expect(dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(1261.46, 2);
+                expect(dispositions.disqualifyingSTCG.outcome).toBe(ESPPTaxOutcome.GOOD);
+                expect(dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(1218.02, 2);
+                expect(dispositions.disqualifyingLTCG.outcome).toBe(ESPPTaxOutcome.BETTER);
+                expect(dispositions.qualifying.taxes.total).toBeCloseTo(896.73, 2);
+                expect(dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
             },
         );
 
@@ -147,36 +98,20 @@ describe('espp-calculations', () => {
             'should calculate cases where offering start price is less than offering end price' +
                 ' and market price is down',
             async () => {
-                const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-                const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[0]);
+                const lot = parseLot(MOCK_ESPP_PURCHASES[0]!);
 
-                const marketPrice = testPurchase.offerEndPrice - 10;
+                const marketPrice = lot.offerEndPrice - 10;
 
-                updateMarketDependentValues(purchasesTaxes, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, marketPrice);
 
-                if (!testPurchase.dispositions) {
-                    throw new Error('Dispositions should not be undefined');
-                }
-
-                expect(testPurchase.purchaseMarketPrice).toBe(testPurchase.offerStartPrice);
-                expect(testPurchase.gains.discountAmount).toBeCloseTo(4773.42, 2);
-                expect(testPurchase.gains.market).toBeCloseTo(-965.3, 2);
-                expect(testPurchase.dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(
-                    913.95,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingSTCG.outcome).toBe(
-                    ESPPTaxOutcome.BETTER,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(
-                    913.95,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.outcome).toBe(
-                    ESPPTaxOutcome.BETTER,
-                );
-                expect(testPurchase.dispositions.qualifying.taxes.total).toBeCloseTo(679.54, 2);
-                expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
+                expect(gains.market).toBeCloseTo(-965.3, 2);
+                expect(dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(913.95, 2);
+                expect(dispositions.disqualifyingSTCG.outcome).toBe(ESPPTaxOutcome.BETTER);
+                expect(dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(913.95, 2);
+                expect(dispositions.disqualifyingLTCG.outcome).toBe(ESPPTaxOutcome.BETTER);
+                expect(dispositions.qualifying.taxes.total).toBeCloseTo(679.54, 2);
+                expect(dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
             },
         );
 
@@ -184,36 +119,20 @@ describe('espp-calculations', () => {
             'should calculate cases where offering start price is greater than offering end price' +
                 ' and market price is flat',
             async () => {
-                const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-                const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[1]);
+                const lot = parseLot(MOCK_ESPP_PURCHASES[1]!);
 
-                const marketPrice = testPurchase.offerEndPrice;
+                const marketPrice = lot.offerEndPrice;
 
-                updateMarketDependentValues(purchasesTaxes, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, marketPrice);
 
-                if (!testPurchase.dispositions) {
-                    throw new Error('Dispositions should not be undefined');
-                }
-
-                expect(testPurchase.purchaseMarketPrice).toBe(marketPrice);
-                expect(testPurchase.gains.discountAmount).toBeCloseTo(1426.57, 2);
-                expect(testPurchase.gains.market).toBe(0);
-                expect(testPurchase.dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(
-                    342.38,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingSTCG.outcome).toBe(
-                    ESPPTaxOutcome.BEST,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(
-                    342.38,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.outcome).toBe(
-                    ESPPTaxOutcome.BEST,
-                );
-                expect(testPurchase.dispositions.qualifying.taxes.total).toBeCloseTo(342.38, 2);
-                expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
+                expect(gains.market).toBe(0);
+                expect(dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(342.38, 2);
+                expect(dispositions.disqualifyingSTCG.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(342.38, 2);
+                expect(dispositions.disqualifyingLTCG.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(dispositions.qualifying.taxes.total).toBeCloseTo(342.38, 2);
+                expect(dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
             },
         );
 
@@ -221,36 +140,20 @@ describe('espp-calculations', () => {
             'should calculate cases where offering start price is greater than offering end price' +
                 ' and market price is up',
             () => {
-                const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-                const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[1]);
+                const lot = parseLot(MOCK_ESPP_PURCHASES[1]!);
 
                 const marketPrice = 70.0;
 
-                updateMarketDependentValues(purchasesTaxes, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, marketPrice);
 
-                if (!testPurchase.dispositions) {
-                    throw new Error('Dispositions should not be undefined');
-                }
-
-                expect(testPurchase.purchaseMarketPrice).toBe(testPurchase.offerEndPrice);
-                expect(testPurchase.gains.discountAmount).toBeCloseTo(1426.57, 2);
-                expect(testPurchase.gains.market).toBeCloseTo(977.02, 2);
-                expect(testPurchase.dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(
-                    576.86,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingSTCG.outcome).toBe(
-                    ESPPTaxOutcome.GOOD,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(
-                    488.93,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.outcome).toBe(
-                    ESPPTaxOutcome.BEST,
-                );
-                expect(testPurchase.dispositions.qualifying.taxes.total).toBeCloseTo(540.85, 2);
-                expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BETTER);
+                expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
+                expect(gains.market).toBeCloseTo(977.02, 2);
+                expect(dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(576.86, 2);
+                expect(dispositions.disqualifyingSTCG.outcome).toBe(ESPPTaxOutcome.GOOD);
+                expect(dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(488.93, 2);
+                expect(dispositions.disqualifyingLTCG.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(dispositions.qualifying.taxes.total).toBeCloseTo(540.85, 2);
+                expect(dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BETTER);
             },
         );
 
@@ -258,36 +161,20 @@ describe('espp-calculations', () => {
             'should calculate cases where offering start price is greater than offering end price' +
                 ' and market price is down',
             () => {
-                const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-                const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[1]);
+                const lot = parseLot(MOCK_ESPP_PURCHASES[1]!);
 
-                const marketPrice = testPurchase.offerEndPrice - 5;
+                const marketPrice = lot.offerEndPrice - 5;
 
-                updateMarketDependentValues(purchasesTaxes, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, marketPrice);
 
-                if (!testPurchase.dispositions) {
-                    throw new Error('Dispositions should not be undefined');
-                }
-
-                expect(testPurchase.purchaseMarketPrice).toBe(testPurchase.offerEndPrice);
-                expect(testPurchase.gains.discountAmount).toBeCloseTo(1426.57, 2);
-                expect(testPurchase.gains.market).toBeCloseTo(-749.25, 2);
-                expect(testPurchase.dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(
-                    162.56,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingSTCG.outcome).toBe(
-                    ESPPTaxOutcome.BEST,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(
-                    162.56,
-                    2,
-                );
-                expect(testPurchase.dispositions.disqualifyingLTCG.outcome).toBe(
-                    ESPPTaxOutcome.BEST,
-                );
-                expect(testPurchase.dispositions.qualifying.taxes.total).toBeCloseTo(162.56, 2);
-                expect(testPurchase.dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
+                expect(gains.market).toBeCloseTo(-749.25, 2);
+                expect(dispositions.disqualifyingSTCG.taxes.total).toBeCloseTo(162.56, 2);
+                expect(dispositions.disqualifyingSTCG.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(dispositions.disqualifyingLTCG.taxes.total).toBeCloseTo(162.56, 2);
+                expect(dispositions.disqualifyingLTCG.outcome).toBe(ESPPTaxOutcome.BEST);
+                expect(dispositions.qualifying.taxes.total).toBeCloseTo(162.56, 2);
+                expect(dispositions.qualifying.outcome).toBe(ESPPTaxOutcome.BEST);
             },
         );
     });
@@ -314,7 +201,15 @@ describe('espp-calculations', () => {
         });
     });
 
-    describe('createESPPSaleTaxes', () => {
+    describe('calculateSaleOutcome', () => {
+        test('should split the gain on the shares sold', () => {
+            const sale = { id: 's', date: new Date('2025-04-02'), price: 120, shares: 4 };
+
+            const { gains } = calculateSaleOutcome(parseLot(LOSS_PURCHASE), sale);
+
+            expect(gains).toEqual({ discountAmount: 100, market: 40, total: 140 });
+        });
+
         test.each([
             ['2024-09-30', ESPPDispositionName.DISQUALIFYING_STCG],
             ['2024-10-01', ESPPDispositionName.DISQUALIFYING_LTCG],
@@ -325,20 +220,15 @@ describe('espp-calculations', () => {
         });
     });
 
-    describe('clearMarketDependentValues', () => {
-        test('should clear market dependent values', () => {
-            const purchasesTaxes = loadESPPPurchasesTaxes(MOCK_ESPP_PURCHASES).purchases;
-            const testPurchase = guardPurchaseTaxTestObject(purchasesTaxes[0]);
+    describe('calculateScenario independence', () => {
+        test('should leave an earlier result and the lot unchanged', () => {
+            const lot = parseLot(LOSS_PURCHASE);
 
-            updateMarketDependentValues(purchasesTaxes, 100);
+            const at120 = calculateScenario(lot, 120);
+            calculateScenario(lot, 70);
 
-            expect(testPurchase.gains.market).toBeDefined();
-            expect(testPurchase.dispositions).toBeDefined();
-
-            clearMarketDependentValues(purchasesTaxes);
-
-            expect(testPurchase.gains.market).toBeUndefined();
-            expect(testPurchase.dispositions).toBeUndefined();
+            expect(at120.dispositions.qualifying.taxes.total).toBeCloseTo(66, 2);
+            expect(lot).toEqual(parseLot(LOSS_PURCHASE));
         });
     });
 });

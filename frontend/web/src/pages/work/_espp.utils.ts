@@ -1,11 +1,12 @@
 import {
+    calculateDiscountAmount,
+    calculateSaleOutcome,
+    calculateScenario,
     type ESPPDisposition,
     ESPPDispositionName,
     type ESPPDispositions,
-    type ESPPPurchaseGains,
-    type ESPPPurchaseTaxes,
-    type ESPPSaleGains,
-    type ESPPSaleTaxes,
+    type ESPPGains,
+    type ESPPLot,
     type ESPPTaxes,
     ESPPTaxOutcome,
 } from '@fife/core';
@@ -14,6 +15,9 @@ import { type TableRowUIState } from '@/domain/ui/table-row-state';
 import { sortArrayOfObjectsByKey } from '@/utils/array';
 import { formatDateYYYYMMDD } from '@/utils/date';
 import { formatUSD, round } from '@/utils/number';
+
+// A lot has a discount before there is any price to measure a market gain against.
+type KnownGains = Pick<ESPPGains, 'discountAmount'> & Partial<ESPPGains>;
 
 interface ESPPDetailsUI {
     label: string;
@@ -75,59 +79,69 @@ interface ESPPSaleTaxesUI {
     uiState: TableRowUIState;
 }
 
-function convertEsppTaxesToUIState(purchasesTaxes: ESPPPurchaseTaxes[]): ESPPPurchaseTaxesUI[] {
-    const purchasesUIState = purchasesTaxes.map((purchase) => {
+function convertLotsToUIState(
+    lots: ESPPLot[],
+    marketPrice: number | undefined,
+): ESPPPurchaseTaxesUI[] {
+    const lotsUIState = lots.map((lot) => {
+        const scenario =
+            marketPrice === undefined ? undefined : calculateScenario(lot, marketPrice);
+
         return {
-            id: purchase.id,
-            grantDate: formatDateYYYYMMDD(purchase.grantDate),
-            purchaseDate: formatDateYYYYMMDD(purchase.purchaseDate),
-            offerStartPrice: formatUSD(purchase.offerStartPrice),
-            offerEndPrice: formatUSD(purchase.offerEndPrice),
-            purchasePrice: formatUSD(purchase.purchasePrice),
-            shares: round(purchase.shares, 4).toString(),
-            gains: _convertGainsToUI(purchase.gains),
-            dispositions: purchase.dispositions
-                ? _convertDisposistionsToUI(purchase.dispositions)
-                : undefined,
-            uiState: {
-                isDetailsOpen: false,
-                isActionsOpen: false,
-                isDeleting: false,
-            },
+            id: lot.id,
+            grantDate: formatDateYYYYMMDD(lot.grantDate),
+            purchaseDate: formatDateYYYYMMDD(lot.purchaseDate),
+            offerStartPrice: formatUSD(lot.offerStartPrice),
+            offerEndPrice: formatUSD(lot.offerEndPrice),
+            purchasePrice: formatUSD(lot.purchasePrice),
+            shares: round(lot.shares, 4).toString(),
+            gains: _convertGainsToUI(
+                scenario?.gains ?? { discountAmount: calculateDiscountAmount(lot) },
+            ),
+            dispositions: scenario ? _convertDisposistionsToUI(scenario.dispositions) : undefined,
+            uiState: _createRowUIState(),
         };
     });
 
-    return sortArrayOfObjectsByKey(purchasesUIState, 'grantDate');
+    return sortArrayOfObjectsByKey(lotsUIState, 'grantDate');
 }
 
-function convertEsppSaleTaxesToUIState(salesTaxes: ESPPSaleTaxes[]): ESPPSaleTaxesUI[] {
-    const salesUIState = salesTaxes.map((sale) => {
-        return {
-            id: sale.id,
-            date: formatDateYYYYMMDD(sale.date),
-            price: formatUSD(sale.price),
-            shares: round(sale.shares, 4).toString(),
-            purchase: {
-                purchaseDate: formatDateYYYYMMDD(sale.purchase.purchaseDate),
-                purchasePrice: formatUSD(sale.purchase.purchasePrice),
-            },
-            gains: _convertGainsToUI(sale.gains),
-            disposition: _convertDisposistionToUI(sale.disposition),
-            uiState: {
-                isDetailsOpen: false,
-                isActionsOpen: false,
-                isDeleting: false,
-            },
-        };
-    });
+function convertSalesToUIState(lots: ESPPLot[]): ESPPSaleTaxesUI[] {
+    const salesUIState = lots.flatMap((lot) =>
+        lot.sales.map((sale) => {
+            const { gains, disposition } = calculateSaleOutcome(lot, sale);
+
+            return {
+                id: sale.id,
+                date: formatDateYYYYMMDD(sale.date),
+                price: formatUSD(sale.price),
+                shares: round(sale.shares, 4).toString(),
+                purchase: {
+                    purchaseDate: formatDateYYYYMMDD(lot.purchaseDate),
+                    purchasePrice: formatUSD(lot.purchasePrice),
+                },
+                gains: _convertGainsToUI(gains),
+                disposition: _convertDisposistionToUI(disposition),
+                uiState: _createRowUIState(),
+            };
+        }),
+    );
 
     return sortArrayOfObjectsByKey(salesUIState, 'date');
 }
 
-export { convertEsppTaxesToUIState, convertEsppSaleTaxesToUIState };
+export { convertLotsToUIState, convertSalesToUIState };
 export type { ESPPPurchaseTaxesUI, ESPPSaleTaxesUI, ESPPTaxesUI };
 
-function _convertGainsToUI(gains: ESPPPurchaseGains | ESPPSaleGains): ESPPGainsUI {
+function _createRowUIState(): TableRowUIState {
+    return {
+        isDetailsOpen: false,
+        isActionsOpen: false,
+        isDeleting: false,
+    };
+}
+
+function _convertGainsToUI(gains: KnownGains): ESPPGainsUI {
     return {
         discountAmount: formatUSD(gains.discountAmount),
         market: gains.market !== undefined ? formatUSD(gains.market) : undefined,
@@ -136,7 +150,7 @@ function _convertGainsToUI(gains: ESPPPurchaseGains | ESPPSaleGains): ESPPGainsU
     };
 }
 
-function _convertGainsToDetailsUI(gains: ESPPPurchaseGains | ESPPSaleGains): ESPPDetailsUI[] {
+function _convertGainsToDetailsUI(gains: KnownGains): ESPPDetailsUI[] {
     const details: ESPPDetailsUI[] = [];
 
     if (gains.discountAmount) {
