@@ -37,7 +37,8 @@ Dependencies point upward: a layer may import from the ones above it, never belo
 
 ```
 core                      finance rules; no browser, HTTP or formatting
-api/, format/, auth.ts    talk to the outside world; never import UI
+api/, format/, auth.ts,   talk to the outside world; never import UI
+constants.ts
 ui/, pages/, components/, layouts/
 ```
 

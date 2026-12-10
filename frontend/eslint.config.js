@@ -48,14 +48,19 @@ export default [
         },
     },
     {
-        files: ['web/src/api/**/*.ts', 'web/src/format/**/*.ts', 'web/src/auth.ts'],
+        files: [
+            'web/src/api/**/*.ts',
+            'web/src/format/**/*.ts',
+            'web/src/auth.ts',
+            'web/src/constants.ts',
+        ],
         rules: {
             'no-restricted-imports': [
                 'error',
                 {
                     patterns: [
                         {
-                            group: ['@/ui/*', '@/pages/*', '@/components/*', '@/layouts/*'],
+                            group: ['**/ui/**', '**/pages/**', '**/components/**', '**/layouts/**'],
                             message: 'This layer must not depend on UI code.',
                         },
                     ],
