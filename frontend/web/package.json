@@ -7,8 +7,6 @@
     "private": true,
     "scripts": {
         "check": "tsc --noEmit",
-        "test": "vitest --run --coverage",
-        "test:watch": "vitest --coverage",
         "dev": "astro dev",
         "build": "astro build",
         "preview": "astro preview",
@@ -26,7 +24,6 @@
     },
     "devDependencies": {
         "@types/node": "^24.19.4",
-        "@vitest/coverage-v8": "^5.1.2",
         "jsdom": "^26.1.0",
         "typescript": "~6.0.3",
         "vitest": "^5.1.2"

@@ -2,10 +2,11 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
     test: {
+        projects: ['web', 'core'],
         coverage: {
             provider: 'v8',
             reporter: ['html'],
-            include: ['src/**/*.ts'],
+            include: ['web/src/**/*.{ts,js}', 'core/src/**/*.ts'],
         },
     },
 });

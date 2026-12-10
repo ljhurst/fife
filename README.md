@@ -49,7 +49,7 @@ We use [Vitest](https://vitest.dev/) for unit tests. Unit tests are in each pack
 npm run test
 ```
 
-Code coverage can be viewed by opening a package's `coverage/index.html` in the browser
+Code coverage can be viewed by opening `coverage/index.html` in the browser
 
 #### Formatting
 
