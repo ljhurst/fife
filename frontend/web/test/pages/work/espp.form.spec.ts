@@ -1,11 +1,11 @@
-import type { ESPPPurchaseInput } from '@fife/core';
 import { describe, it, expect } from 'vitest';
 
 import {
     ESPP_PURCHASE_INPUT_REQUIRED_FIELDS,
     createESPPPurchaseInput,
     isESPPPurchaseInputValid,
-} from '@/domain/espp/espp-purchase-raw';
+    type ESPPPurchaseInput,
+} from '@/pages/work/_espp.form';
 
 describe('espp-purchase-raw', () => {
     describe('createESPPPurchaseInput', () => {

@@ -1,32 +1,30 @@
 import {
     type ESPPLot,
-    type ESPPPurchaseInput,
-    type ESPPPurchaseRaw,
+    type ESPPLotRecord,
     ESPPTaxOutcome,
     parseLot,
+    parseNewLot,
 } from '@fife/core';
 
-import { create, remove } from '@/api/resources/espp-lot';
-import { esppLotList } from '@/api/resources/user';
-import type { CurrentUser } from '@/domain/auth/current-user';
-import type { XData } from '@/domain/components/x-data';
+import { create, list, remove } from '@/api/resources/espp-lot';
+import type { CurrentUser } from '@/auth';
+import { getCurrentUser } from '@/auth';
+import { csvToJson, read } from '@/pages/work/_espp.csv';
 import {
     ESPP_PURCHASE_INPUT_REQUIRED_FIELDS,
     createESPPPurchaseInput,
     isESPPPurchaseInputValid,
-} from '@/domain/espp/espp-purchase-raw';
+    type ESPPPurchaseInput,
+} from '@/pages/work/_espp.form';
 import {
     convertLotsToUIState,
     convertSalesToUIState,
     type ESPPPurchaseTaxesUI,
     type ESPPSaleTaxesUI,
-} from '@/pages/work/_espp.utils';
-import { register } from '@/utils/alpine-components';
-import { isLastElement } from '@/utils/array';
-import { getCurrentUser } from '@/utils/auth';
-import { csvToJson } from '@/utils/data';
-import { read } from '@/utils/file';
-import { arrayToCommaSeparatedString } from '@/utils/string';
+} from '@/pages/work/_espp.view';
+import { register } from '@/ui/alpine';
+import { isLastElement } from '@/ui/array';
+import type { XData } from '@/ui/x-data';
 
 type PurchaseTableXData = XData<
     {
@@ -95,9 +93,7 @@ function purchaseTableXData(): PurchaseTableXData {
 
                 try {
                     this.data.isLoadingESPPLots = true;
-                    const userLots = await esppLotList(this.data.user.id);
-
-                    this.methods.setLots.bind(this)(userLots.map(parseLot));
+                    this.methods.setLots.bind(this)(await list(this.data.user.id));
                 } catch (error) {
                     console.error('Error fetching ESPP lots:', error);
                 } finally {
@@ -131,7 +127,7 @@ function purchaseTableXData(): PurchaseTableXData {
                 const esppPurchases = csvRecords.map((record, index) => ({
                     id: `upload-${index}`,
                     ...record,
-                })) as ESPPPurchaseRaw[];
+                })) as ESPPLotRecord[];
 
                 this.methods.setLots.bind(this)(esppPurchases.map(parseLot));
             },
@@ -139,7 +135,7 @@ function purchaseTableXData(): PurchaseTableXData {
                 this.methods.renderTables.bind(this)();
             },
             displayRequiredFields(): string {
-                return arrayToCommaSeparatedString(ESPP_PURCHASE_INPUT_REQUIRED_FIELDS);
+                return ESPP_PURCHASE_INPUT_REQUIRED_FIELDS.join(', ');
             },
             openNewLotModal(this: PurchaseTableXData): void {
                 this.data.isNewLotModalActive = true;
@@ -160,10 +156,9 @@ function purchaseTableXData(): PurchaseTableXData {
                 try {
                     this.data.isSavingNewLot = true;
 
-                    await create(this.data.user.id, this.data.newESPPLot);
-                    const userLots = await esppLotList(this.data.user.id);
+                    await create(this.data.user.id, parseNewLot(this.data.newESPPLot));
 
-                    this.methods.setLots.bind(this)(userLots.map(parseLot));
+                    this.methods.setLots.bind(this)(await list(this.data.user.id));
                     this.methods.closeNewLotModal.bind(this)();
                 } catch (error) {
                     console.error('Error creating new ESPP lot:', error);

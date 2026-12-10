@@ -1,23 +1,45 @@
-import type { ESPPPurchaseInput, ESPPPurchaseRaw } from '@fife/core';
+import { parseLot, type ESPPLot, type ESPPLotRecord, type NewESPPLot } from '@fife/core';
 
-import { API_HOST, CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
-import { authHeader } from '@/utils/auth';
-import { deleteCachedItem, getCacheKey } from '@/utils/cache';
+import { deleteCachedItem, getCacheKey, getCachedItem, setCachedItem } from '@/api/cache';
+import { CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
+import { authHeader } from '@/auth';
+import { API_URL } from '@/constants';
+import { formatDateYYYYMMDD } from '@/format/date';
 
-async function create(userId: string, lot: ESPPPurchaseInput): Promise<ESPPPurchaseRaw> {
-    const response = await fetch(`${API_HOST}/espp/lot`, {
+async function list(userId: string): Promise<ESPPLot[]> {
+    const cacheKey = getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]);
+    const cachedRecords = getCachedItem(cacheKey) as ESPPLotRecord[] | null;
+
+    if (cachedRecords) {
+        return cachedRecords.map(parseLot);
+    }
+
+    const response = await fetch(`${API_URL}/user/espp-lot`, {
+        headers: await authHeader(),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Error fetching ESPP lots: ${response.statusText}`);
+    }
+
+    const records = (await response.json()) as ESPPLotRecord[];
+
+    setCachedItem(cacheKey, records);
+
+    return records.map(parseLot);
+}
+
+async function create(userId: string, lot: NewESPPLot): Promise<void> {
+    const response = await fetch(`${API_URL}/espp/lot`, {
         method: 'POST',
         headers: {
             ...(await authHeader()),
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            grantDate: lot.grantDate,
-            purchaseDate: lot.purchaseDate,
-            offerStartPrice: parseFloat(lot.offerStartPrice),
-            offerEndPrice: parseFloat(lot.offerEndPrice),
-            purchasePrice: parseFloat(lot.purchasePrice),
-            shares: parseFloat(lot.shares),
+            ...lot,
+            grantDate: formatDateYYYYMMDD(lot.grantDate),
+            purchaseDate: formatDateYYYYMMDD(lot.purchaseDate),
         }),
     });
 
@@ -25,16 +47,11 @@ async function create(userId: string, lot: ESPPPurchaseInput): Promise<ESPPPurch
         throw new Error(`Error creating ESPP lot: ${response.statusText}`);
     }
 
-    const createdLot = await response.json();
-
-    const userLotsKey = getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]);
-    deleteCachedItem(userLotsKey);
-
-    return createdLot;
+    deleteCachedItem(getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]));
 }
 
 async function remove(userId: string, lotId: string): Promise<void> {
-    const response = await fetch(`${API_HOST}/espp/lot/${lotId}`, {
+    const response = await fetch(`${API_URL}/espp/lot/${lotId}`, {
         method: 'DELETE',
         headers: await authHeader(),
     });
@@ -43,22 +60,7 @@ async function remove(userId: string, lotId: string): Promise<void> {
         throw new Error(`Error deleting ESPP lot: ${response.statusText}`);
     }
 
-    const userLotsKey = getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]);
-    deleteCachedItem(userLotsKey);
+    deleteCachedItem(getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]));
 }
 
-async function get(lotId: string): Promise<ESPPPurchaseRaw> {
-    const response = await fetch(`${API_HOST}/espp/lot/${lotId}`, {
-        headers: await authHeader(),
-    });
-
-    if (response.status === 404) {
-        throw new Error(`ESPP lot not found: ${lotId}`);
-    } else if (!response.ok) {
-        throw new Error(`Error fetching ESPP lot: ${response.statusText}`);
-    }
-
-    return await response.json();
-}
-
-export { create, remove, get };
+export { list, create, remove };

@@ -1,10 +1,10 @@
 import { isPaySchedule } from '@fife/core';
 
 import { get, update } from '@/api/resources/user';
-import type { XData } from '@/domain/components/x-data';
-import type { Settings } from '@/domain/user/user-settings';
-import { register } from '@/utils/alpine-components';
-import { getCurrentUser } from '@/utils/auth';
+import type { Settings } from '@/api/user-settings';
+import { getCurrentUser } from '@/auth';
+import { register } from '@/ui/alpine';
+import type { XData } from '@/ui/x-data';
 
 type SettingsXData = XData<
     {

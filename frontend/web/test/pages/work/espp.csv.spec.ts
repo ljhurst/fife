@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { csvToJson } from '@/utils/data';
+import { csvToJson, read } from '@/pages/work/_espp.csv';
 
 describe('data', () => {
     describe('csvToJson', () => {
@@ -33,6 +33,20 @@ describe('data', () => {
             const expectedJson: object[] = [];
 
             expect(csvToJson(csvString)).toEqual(expectedJson);
+        });
+    });
+});
+
+describe('file', () => {
+    describe('read', () => {
+        test('should read a file', async () => {
+            const fileContent = 'Hello, World!';
+            const mockFile = new File([fileContent], 'filename.txt', { type: 'text/plain' });
+
+            const content = await read(mockFile);
+
+            expect(content).toBeDefined();
+            expect(content).toEqual(fileContent);
         });
     });
 });

@@ -1,9 +1,9 @@
 import Alpine from 'alpinejs';
 
-import type { CurrentUser } from '@/domain/auth/current-user';
-import type { XData } from '@/domain/components/x-data';
-import { getCurrentUser, signOutRedirect } from '@/utils/auth';
-import { clearCache } from '@/utils/cache';
+import { clearCache } from '@/api/cache';
+import type { CurrentUser } from '@/auth';
+import { getCurrentUser, signOutRedirect } from '@/auth';
+import type { XData } from '@/ui/x-data';
 
 type NavigationXData = XData<
     { currentUser: CurrentUser | null; isActive: boolean; isAccountMenuOpen: boolean },

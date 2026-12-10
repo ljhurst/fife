@@ -7,13 +7,13 @@ type Component = any;
 const components = vi.hoisted(() => new Map<string, () => Component>());
 const update = vi.hoisted(() => vi.fn());
 
-vi.mock('@/utils/alpine-components', () => ({
+vi.mock('@/ui/alpine', () => ({
     register: (name: string, component: () => Component): void => {
         components.set(name, component);
     },
 }));
 vi.mock('@/api/resources/user', () => ({ get: vi.fn(), update }));
-vi.mock('@/utils/auth', () => ({
+vi.mock('@/auth', () => ({
     getCurrentUser: async (): Promise<object> => ({ id: 'user123' }),
 }));
 

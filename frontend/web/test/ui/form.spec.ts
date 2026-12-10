@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { hasAllValues } from '@/utils/form';
+import { hasAllValues } from '@/ui/form';
 
 describe('form', () => {
     describe('hasAllValues', () => {

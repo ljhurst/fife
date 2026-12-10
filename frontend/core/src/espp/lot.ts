@@ -1,4 +1,13 @@
-import { type ESPPPurchaseRaw } from '#/espp/record.ts';
+/** A lot as it arrives from outside: dates are text, and CSV numbers are too. */
+interface ESPPLotRecord {
+    id: string;
+    grantDate: string;
+    purchaseDate: string;
+    offerStartPrice: number | string;
+    offerEndPrice: number | string;
+    purchasePrice: number | string;
+    shares: number | string;
+}
 
 interface ESPPSale {
     readonly id: string;
@@ -18,18 +27,22 @@ interface ESPPLot {
     readonly sales: readonly ESPPSale[];
 }
 
-function parseLot(record: ESPPPurchaseRaw): ESPPLot {
+type NewESPPLot = Omit<ESPPLot, 'id' | 'sales'>;
+
+function parseLot(record: ESPPLotRecord): ESPPLot {
+    return { id: record.id, ...parseNewLot(record), sales: [] };
+}
+
+function parseNewLot(record: Omit<ESPPLotRecord, 'id'>): NewESPPLot {
     return {
-        id: record.id,
         grantDate: new Date(record.grantDate),
         purchaseDate: new Date(record.purchaseDate),
         offerStartPrice: Number(record.offerStartPrice),
         offerEndPrice: Number(record.offerEndPrice),
         purchasePrice: Number(record.purchasePrice),
         shares: Number(record.shares),
-        sales: [],
     };
 }
 
-export { parseLot };
-export type { ESPPLot, ESPPSale };
+export { parseLot, parseNewLot };
+export type { ESPPLot, ESPPLotRecord, ESPPSale, NewESPPLot };

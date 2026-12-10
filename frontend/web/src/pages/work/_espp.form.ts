@@ -1,4 +1,12 @@
-import type { ESPPPurchaseInput } from '@fife/core';
+/** The new-lot form, where every field is still text. */
+interface ESPPPurchaseInput {
+    grantDate: string;
+    purchaseDate: string;
+    offerStartPrice: string;
+    offerEndPrice: string;
+    purchasePrice: string;
+    shares: string;
+}
 
 const ESPP_PURCHASE_INPUT_REQUIRED_FIELDS = [
     'grantDate',
@@ -27,3 +35,4 @@ function isESPPPurchaseInputValid(purchase: ESPPPurchaseInput): boolean {
 }
 
 export { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS, createESPPPurchaseInput, isESPPPurchaseInputValid };
+export type { ESPPPurchaseInput };

@@ -1,6 +1,6 @@
-import type { XData } from '@/domain/components/x-data';
-import { register } from '@/utils/alpine-components';
-import { completeSignIn, signInRedirect } from '@/utils/auth';
+import { completeSignIn, signInRedirect } from '@/auth';
+import { register } from '@/ui/alpine';
+import type { XData } from '@/ui/x-data';
 
 enum AfterLoginStatus {
     SIGNING_IN = 'SIGNING_IN',

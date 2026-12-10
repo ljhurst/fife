@@ -1,3 +1,20 @@
+async function read(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = (event): void => {
+            const text = event.target?.result as string;
+            resolve(text);
+        };
+
+        reader.onerror = (): void => {
+            reject(new Error('Error reading file'));
+        };
+
+        reader.readAsText(file);
+    });
+}
+
 function csvToJson(csvData: string): object[] {
     const rows = csvData.trim().split('\n');
     const headerString = rows.shift();
@@ -25,7 +42,7 @@ function csvToJson(csvData: string): object[] {
     });
 }
 
-export { csvToJson };
+export { csvToJson, read };
 
 function csvRowToArray(row: string): string[] {
     const rawValues = row.split(',');

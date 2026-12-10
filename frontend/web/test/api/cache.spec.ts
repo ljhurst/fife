@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import { getCachedItem, setCachedItem, getCacheKey, clearCache } from '@/utils/cache';
+import { getCachedItem, setCachedItem, getCacheKey, clearCache } from '@/api/cache';
 
 describe('cache', () => {
     beforeEach(() => {

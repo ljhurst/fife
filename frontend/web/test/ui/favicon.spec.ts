@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { generateEmojiFaviconURL } from '@/utils/favicon';
+import { generateEmojiFaviconURL } from '@/ui/favicon';
 
 describe('favicon', () => {
     describe('generateEmojiFaviconURL', () => {

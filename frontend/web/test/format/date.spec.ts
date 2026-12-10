@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatDateYYYYMMDD } from '@/utils/date';
+import { formatDateYYYYMMDD } from '@/format/date';
 
 describe('date', () => {
     describe('formatDateYYYYMMDD', () => {

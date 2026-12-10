@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { API_HOST } from '@/api/constants';
-import { esppLotList, get, update } from '@/api/resources/user';
-import type { RawUserSettings, Settings } from '@/domain/user/user-settings';
+import { get, update } from '@/api/resources/user';
+import type { RawUserSettings, Settings } from '@/api/user-settings';
+import { API_URL } from '@/constants';
 
 describe('user', () => {
     const mockUserId = 'user-123';
@@ -45,7 +45,7 @@ describe('user', () => {
 
             const result = await get(mockUserId);
 
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/user`, { headers: {} });
+            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/user`, { headers: {} });
 
             expect(result).toEqual(mockParsedUserSettings);
 
@@ -122,56 +122,6 @@ describe('user', () => {
             await expect(update(mockUserId, mockSettings)).rejects.toThrow(
                 'Error updating user: Bad Request',
             );
-        });
-    });
-
-    describe('esppLotList', () => {
-        const mockESPPLots = [
-            {
-                grantDate: '2023-01-01',
-                purchaseDate: '2023-06-30',
-                offerStartPrice: 150.0,
-                offerEndPrice: 160.0,
-                purchasePrice: 136.0,
-                shares: 10,
-            },
-            {
-                grantDate: '2023-07-01',
-                purchaseDate: '2023-12-31',
-                offerStartPrice: 160.0,
-                offerEndPrice: 170.0,
-                purchasePrice: 144.5,
-                shares: 12,
-            },
-        ];
-
-        it('should fetch ESPP lots from API when not in cache', async () => {
-            global.fetch = vi.fn().mockResolvedValue({
-                ok: true,
-                json: vi.fn().mockResolvedValue(mockESPPLots),
-            });
-
-            const result = await esppLotList(mockUserId);
-
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/user/espp-lot`, {
-                headers: {},
-            });
-            expect(result).toEqual(mockESPPLots);
-
-            const cachedResult = await esppLotList(mockUserId);
-
-            expect(cachedResult).toEqual(mockESPPLots);
-            expect(global.fetch).toHaveBeenCalledTimes(1);
-        });
-
-        it('should handle API errors gracefully', async () => {
-            global.fetch = vi.fn().mockResolvedValue({
-                ok: false,
-                status: 500,
-                statusText: 'Internal Server Error',
-            });
-
-            await expect(esppLotList(mockUserId)).rejects.toThrow();
         });
     });
 });

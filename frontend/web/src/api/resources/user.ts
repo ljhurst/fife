@@ -1,9 +1,8 @@
-import type { ESPPPurchaseRaw } from '@fife/core';
-
-import { API_HOST, CACHE_BASE_USER, CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
-import type { Settings, RawUserSettings, UserSettings } from '@/domain/user/user-settings';
-import { authHeader } from '@/utils/auth';
-import { getCachedItem, setCachedItem, getCacheKey } from '@/utils/cache';
+import { getCachedItem, setCachedItem, getCacheKey } from '@/api/cache';
+import { CACHE_BASE_USER } from '@/api/constants';
+import type { Settings, RawUserSettings, UserSettings } from '@/api/user-settings';
+import { authHeader } from '@/auth';
+import { API_URL } from '@/constants';
 
 async function get(userId: string): Promise<UserSettings> {
     const cacheKey = getCacheKey([CACHE_BASE_USER, userId]);
@@ -13,7 +12,7 @@ async function get(userId: string): Promise<UserSettings> {
         return parseRawUser(cachedUser);
     }
 
-    const response = await fetch(`${API_HOST}/user`, {
+    const response = await fetch(`${API_URL}/user`, {
         headers: await authHeader(),
     });
 
@@ -31,7 +30,7 @@ async function get(userId: string): Promise<UserSettings> {
 }
 
 async function update(userId: string, userSettings: Settings): Promise<UserSettings> {
-    const response = await fetch(`${API_HOST}/user`, {
+    const response = await fetch(`${API_URL}/user`, {
         method: 'PUT',
         headers: {
             ...(await authHeader()),
@@ -52,30 +51,7 @@ async function update(userId: string, userSettings: Settings): Promise<UserSetti
     return parseRawUser(rawUser);
 }
 
-async function esppLotList(userId: string): Promise<ESPPPurchaseRaw[]> {
-    const cacheKey = getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]);
-    const cachedLots = getCachedItem(cacheKey) as ESPPPurchaseRaw[] | null;
-
-    if (cachedLots) {
-        return cachedLots;
-    }
-
-    const response = await fetch(`${API_HOST}/user/espp-lot`, {
-        headers: await authHeader(),
-    });
-
-    if (!response.ok) {
-        throw new Error(`Error fetching ESPP lots: ${response.statusText}`);
-    }
-
-    const rawLots = await response.json();
-
-    setCachedItem(cacheKey, rawLots);
-
-    return rawLots;
-}
-
-export { get, update, esppLotList };
+export { get, update };
 
 function parseRawUser(rawUser: RawUserSettings): UserSettings {
     return {

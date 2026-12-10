@@ -1,6 +1,6 @@
 import { beforeEach, describe, test, expect, vi } from 'vitest';
 
-import * as auth from '@/utils/auth';
+import * as auth from '@/auth';
 
 describe('auth', () => {
     beforeEach(() => {
