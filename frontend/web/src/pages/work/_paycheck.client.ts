@@ -1,6 +1,6 @@
 import {
     calculatePaychecksRemaining,
-    isPayFrequency,
+    isPaySchedule,
     type PaychecksRemainingInput,
 } from '@fife/core';
 
@@ -11,13 +11,13 @@ import { getCurrentUser } from '@/utils/auth';
 import { hasAllValues } from '@/utils/form';
 
 interface ParsedPaycheckInput {
-    paychecksPerYear: number;
+    paySchedule: string;
     nextPaycheckDate: Date;
 }
 
 type PaychecksRemainingXData = XData<
     {
-        paychecksPerYear: string | null;
+        paySchedule: string;
         nextPaycheckDate: string | null;
         paychecksRemaining: number | null;
     },
@@ -31,7 +31,7 @@ type PaychecksRemainingXData = XData<
 function paychecksRemainingXData(): PaychecksRemainingXData {
     return {
         data: {
-            paychecksPerYear: null,
+            paySchedule: '',
             nextPaycheckDate: null,
             paychecksRemaining: null,
         },
@@ -46,8 +46,7 @@ function paychecksRemainingXData(): PaychecksRemainingXData {
 
                 const userSettings = await get(user.id);
 
-                this.data.paychecksPerYear =
-                    userSettings.settings.finance.paychecksPerYear.toString();
+                this.data.paySchedule = userSettings.settings.finance.paySchedule ?? '';
             },
             showPaychecksRemaining(this: PaychecksRemainingXData): boolean {
                 const input = parsePaycheckRemainingInputs(this.data);
@@ -75,12 +74,12 @@ function parsePaycheckRemainingInputs(
     data: Record<string, string | number | null>,
 ): ParsedPaycheckInput {
     return {
-        paychecksPerYear: parseInt(data.paychecksPerYear as string),
+        paySchedule: data.paySchedule as string,
         // An empty field must stay invalid; `new Date(null)` would be a real date.
         nextPaycheckDate: new Date((data.nextPaycheckDate as string | null) ?? ''),
     };
 }
 
 function isInputReady(input: ParsedPaycheckInput): input is PaychecksRemainingInput {
-    return hasAllValues(input) && isPayFrequency(input.paychecksPerYear);
+    return hasAllValues(input) && isPaySchedule(input.paySchedule);
 }

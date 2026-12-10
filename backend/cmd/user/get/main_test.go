@@ -39,8 +39,8 @@ func TestHandler(t *testing.T) {
 				UserID: "user123",
 				Settings: models.UserSettings{
 					Finance: models.UserFinanceSettings{
-						AnnualSalary:     100000,
-						PaychecksPerYear: 26,
+						AnnualSalary: 100000,
+						PaySchedule:  "biweekly",
 					},
 				},
 				CreatedAt: "2023-01-01T00:00:00Z",
@@ -48,7 +48,7 @@ func TestHandler(t *testing.T) {
 			},
 			mockError:          nil,
 			expectedStatusCode: 200,
-			expectedBody:       `{"userId":"user123","settings":{"finance":{"annualSalary":100000,"paychecksPerYear":26}},"createdAt":"2023-01-01T00:00:00Z","updatedAt":"2023-01-02T00:00:00Z"}`,
+			expectedBody:       `{"userId":"user123","settings":{"finance":{"annualSalary":100000,"paySchedule":"biweekly"}},"createdAt":"2023-01-01T00:00:00Z","updatedAt":"2023-01-02T00:00:00Z"}`,
 		},
 		{
 			name:               "Missing Subject",

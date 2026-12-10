@@ -23,7 +23,7 @@ describe('maximize401kXData', () => {
             annualSalary: '60000',
             annualContributionLimit: '19500',
             contributionsSoFar: '5000',
-            paychecksPerYear: 26,
+            paySchedule: 'biweekly',
             paychecksRemaining: '10',
         });
 
@@ -38,13 +38,13 @@ describe('maximize401kXData', () => {
         expect(component.data.ceilContributionPercent).toBeNull();
     });
 
-    test.each([null, ''])('should show nothing when paychecks per year is %j', (value) => {
+    test.each(['', '26'])('should show nothing when the pay schedule is %j', (value) => {
         const component = components.get('maximize401kXData')!();
         Object.assign(component.data, {
             annualSalary: '60000',
             annualContributionLimit: '19500',
             contributionsSoFar: '5000',
-            paychecksPerYear: value,
+            paySchedule: value,
             paychecksRemaining: '10',
         });
 

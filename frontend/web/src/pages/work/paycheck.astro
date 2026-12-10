@@ -1,6 +1,8 @@
 ---
 import DateInput from '@/components/molecules/DateInput/DateInput.astro';
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+import SelectInput from '@/components/molecules/SelectInput/SelectInput.astro';
+import { PAY_SCHEDULE_OPTIONS } from '@/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
@@ -21,11 +23,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                     <div class="box">
                         <h2 class="title is-2">Enter Your Paycheck Schedule</h2>
 
-                        <NumberInput
-                            label="Paychecks Per Year"
-                            addOnIcon="fa-hashtag"
-                            xModel="data.paychecksPerYear"
-                            onInput="methods.onPaychecksRemainingInput"
+                        <SelectInput
+                            label="Pay Schedule"
+                            addOnIcon="fa-calendar-days"
+                            options={PAY_SCHEDULE_OPTIONS}
+                            xModel="data.paySchedule"
+                            onChange="methods.onPaychecksRemainingInput"
                         />
                         <DateInput
                             label="Next Paycheck Date"

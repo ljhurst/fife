@@ -62,8 +62,8 @@ func TestGetUser(t *testing.T) {
 					"userId": {S: aws.String("user123")},
 					"settings": {M: map[string]*dynamodb.AttributeValue{
 						"finance": {M: map[string]*dynamodb.AttributeValue{
-							"annualSalary":     {N: aws.String("100000")},
-							"paychecksPerYear": {N: aws.String("26")},
+							"annualSalary": {N: aws.String("100000")},
+							"paySchedule":  {S: aws.String("biweekly")},
 						}},
 					}},
 					"createdAt": {S: aws.String("2023-01-01T00:00:00Z")},
@@ -75,8 +75,8 @@ func TestGetUser(t *testing.T) {
 				UserID: "user123",
 				Settings: models.UserSettings{
 					Finance: models.UserFinanceSettings{
-						AnnualSalary:     100000,
-						PaychecksPerYear: 26,
+						AnnualSalary: 100000,
+						PaySchedule:  "biweekly",
 					},
 				},
 				CreatedAt: "2023-01-01T00:00:00Z",
@@ -108,8 +108,7 @@ func TestGetUser(t *testing.T) {
 					"userId": {S: aws.String("user123")},
 					"settings": {M: map[string]*dynamodb.AttributeValue{
 						"finance": {M: map[string]*dynamodb.AttributeValue{
-							"annualSalary":     {N: aws.String("100000")},
-							"paychecksPerYear": {S: aws.String("invalid")},
+							"annualSalary": {S: aws.String("invalid")},
 						}},
 					}},
 				},
@@ -154,8 +153,8 @@ func TestUpdateUserSettings(t *testing.T) {
 			userID: "user123",
 			settings: models.UserSettings{
 				Finance: models.UserFinanceSettings{
-					AnnualSalary:     120000,
-					PaychecksPerYear: 24,
+					AnnualSalary: 120000,
+					PaySchedule:  "semimonthly-15-last",
 				},
 			},
 			mockOutput: &dynamodb.UpdateItemOutput{
@@ -163,8 +162,8 @@ func TestUpdateUserSettings(t *testing.T) {
 					"userId": {S: aws.String("user123")},
 					"settings": {M: map[string]*dynamodb.AttributeValue{
 						"finance": {M: map[string]*dynamodb.AttributeValue{
-							"annualSalary":     {N: aws.String("120000")},
-							"paychecksPerYear": {N: aws.String("24")},
+							"annualSalary": {N: aws.String("120000")},
+							"paySchedule":  {S: aws.String("semimonthly-15-last")},
 						}},
 					}},
 					"createdAt": {S: aws.String("2023-01-01T00:00:00Z")},
@@ -176,8 +175,8 @@ func TestUpdateUserSettings(t *testing.T) {
 				UserID: "user123",
 				Settings: models.UserSettings{
 					Finance: models.UserFinanceSettings{
-						AnnualSalary:     120000,
-						PaychecksPerYear: 24,
+						AnnualSalary: 120000,
+						PaySchedule:  "semimonthly-15-last",
 					},
 				},
 				CreatedAt: "2023-01-01T00:00:00Z",
@@ -190,8 +189,8 @@ func TestUpdateUserSettings(t *testing.T) {
 			userID: "user123",
 			settings: models.UserSettings{
 				Finance: models.UserFinanceSettings{
-					AnnualSalary:     120000,
-					PaychecksPerYear: 24,
+					AnnualSalary: 120000,
+					PaySchedule:  "semimonthly-15-last",
 				},
 			},
 			mockOutput:    nil,
@@ -204,8 +203,8 @@ func TestUpdateUserSettings(t *testing.T) {
 			userID: "user123",
 			settings: models.UserSettings{
 				Finance: models.UserFinanceSettings{
-					AnnualSalary:     120000,
-					PaychecksPerYear: 24,
+					AnnualSalary: 120000,
+					PaySchedule:  "semimonthly-15-last",
 				},
 			},
 			mockOutput: &dynamodb.UpdateItemOutput{
@@ -213,8 +212,7 @@ func TestUpdateUserSettings(t *testing.T) {
 					"userId": {S: aws.String("user123")},
 					"settings": {M: map[string]*dynamodb.AttributeValue{
 						"finance": {M: map[string]*dynamodb.AttributeValue{
-							"annualSalary":     {N: aws.String("120000")},
-							"paychecksPerYear": {S: aws.String("invalid")},
+							"annualSalary": {S: aws.String("invalid")},
 						}},
 					}},
 				},

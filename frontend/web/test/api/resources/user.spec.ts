@@ -11,7 +11,7 @@ describe('user', () => {
         settings: {
             finance: {
                 annualSalary: 100000,
-                paychecksPerYear: 24,
+                paySchedule: 'semimonthly-15-last',
             },
         },
         createdAt: '2023-01-01T00:00:00Z',
@@ -81,7 +81,7 @@ describe('user', () => {
         const mockSettings: Settings = {
             finance: {
                 annualSalary: 120000,
-                paychecksPerYear: 26,
+                paySchedule: 'biweekly',
             },
         };
 

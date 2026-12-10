@@ -1,0 +1,48 @@
+---
+interface Props {
+    label: string;
+    addOnIcon: string;
+    options: readonly { value: string; label: string }[];
+    xModel: string;
+    onChange?: string;
+}
+
+const { label, addOnIcon, options, xModel, onChange } = Astro.props;
+---
+
+<div class="field is-horizontal">
+    <div class="field-label is-normal">
+        <label class="label">{label}</label>
+    </div>
+    <div class="field-body">
+        <div class="field is-narrow">
+            <div class="field has-addons">
+                <p class="control">
+                    <a class="button is-static">
+                        <span class="icon is-small is-left">
+                            <i class={`fas ${addOnIcon}`}></i>
+                        </span>
+                    </a>
+                </p>
+                <p class="control is-expanded select-min-width">
+                    <span class="select is-fullwidth">
+                        <select x-model={xModel} {...onChange ? { '@change': onChange } : {}}>
+                            <option value="">Choose one</option>
+                            {
+                                options.map(({ value, label }) => (
+                                    <option value={value}>{label}</option>
+                                ))
+                            }
+                        </select>
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .select-min-width {
+        min-width: 200px;
+    }
+</style>

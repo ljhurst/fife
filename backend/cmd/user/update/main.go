@@ -32,6 +32,10 @@ func handlerWithDeps(updateUserSettingsFn updateUserSettingsFunc) func(ctx conte
 			return utils.InvalidRequestBodyError()
 		}
 
+		if !userSettings.Finance.HasKnownPaySchedule() {
+			return utils.InvalidRequestBodyError()
+		}
+
 		sess := session.Must(session.NewSession())
 		svc := dynamodb.New(sess, aws.NewConfig().WithRegion(os.Getenv("AWS_REGION")))
 

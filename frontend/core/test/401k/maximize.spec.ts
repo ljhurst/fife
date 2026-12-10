@@ -9,7 +9,7 @@ describe('401k maximize', () => {
                 annualSalary: 60000,
                 annualContributionLimit: 19500,
                 contributionsSoFar: 5000,
-                paychecksPerYear: 26,
+                paySchedule: 'biweekly' as const,
                 paychecksRemaining: 10,
             };
 
@@ -28,7 +28,7 @@ describe('401k maximize', () => {
                 annualSalary: 60000,
                 annualContributionLimit: 19500,
                 contributionsSoFar: 5000,
-                paychecksPerYear: 26,
+                paySchedule: 'biweekly' as const,
                 paychecksRemaining: 1,
             };
 

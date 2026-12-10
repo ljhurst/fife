@@ -1,3 +1,5 @@
+import { PaySchedule } from '@fife/core';
+
 import type { Tool } from '@/domain/tools/tool';
 import { ToolCategory } from '@/domain/tools/tool-category';
 
@@ -39,4 +41,12 @@ const TOOLS: readonly Tool[] = Object.freeze([
     },
 ]);
 
-export { SITE_NAME, SITE_EMOJI, SITE_TITLE, SITE_DESCRIPTION, ROUTES, TOOLS };
+const PAY_SCHEDULE_OPTIONS = Object.freeze([
+    { value: PaySchedule.WEEKLY, label: 'Weekly' },
+    { value: PaySchedule.BIWEEKLY, label: 'Every two weeks' },
+    { value: PaySchedule.SEMIMONTHLY_1_15, label: '1st and 15th' },
+    { value: PaySchedule.SEMIMONTHLY_15_LAST, label: '15th and last day' },
+    { value: PaySchedule.MONTHLY, label: 'Monthly' },
+]);
+
+export { PAY_SCHEDULE_OPTIONS, SITE_NAME, SITE_EMOJI, SITE_TITLE, SITE_DESCRIPTION, ROUTES, TOOLS };
