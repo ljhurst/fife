@@ -15,10 +15,14 @@ function formatUSD(value: number): string {
     return `-$${displayValue}`;
 }
 
+function formatPercent(fraction: number): string {
+    return fraction.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 2 });
+}
+
 function round(value: number, precision: number): number {
     const factor = Math.pow(10, precision);
 
     return Math.round(value * factor) / factor;
 }
 
-export { formatUSD, round };
+export { formatPercent, formatUSD, round };

@@ -4,8 +4,8 @@ import {
     LONG_TERM_CAPITAL_GAINS_TAX_RATE,
     ORDINARY_INCOME_TAX_RATE,
 } from '@/utils/espp-calculations';
+import { formatPercent } from '@/utils/number';
 
-const formatRate = (rate: number): string => `${Math.round(rate * 100)}%`;
 const lossLimit = `$${CAPITAL_LOSS_INCOME_OFFSET_LIMIT.toLocaleString('en-US')}`;
 ---
 
@@ -14,8 +14,8 @@ const lossLimit = `$${CAPITAL_LOSS_INCOME_OFFSET_LIMIT.toLocaleString('en-US')}`
     <div class="content mt-4">
         <ul>
             <li>
-                Rates used: {formatRate(ORDINARY_INCOME_TAX_RATE)} ordinary income, {
-                    formatRate(LONG_TERM_CAPITAL_GAINS_TAX_RATE)
+                Rates used: {formatPercent(ORDINARY_INCOME_TAX_RATE)} ordinary income, {
+                    formatPercent(LONG_TERM_CAPITAL_GAINS_TAX_RATE)
                 } long-term capital gains. State and local tax aren't included.
             </li>
             <li>Losses assume you have no other capital gains.</li>
