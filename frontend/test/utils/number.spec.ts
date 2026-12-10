@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatUSD, round } from '@/utils/number';
+import { formatPercent, formatUSD, round } from '@/utils/number';
 
 describe('number', () => {
     describe('formatUSD', () => {
@@ -26,6 +26,15 @@ describe('number', () => {
             const value = NaN;
             const formattedValue = formatUSD(value);
             expect(formattedValue).toBe('');
+        });
+    });
+
+    describe('formatPercent', () => {
+        test.each([
+            [0.24, '24%'],
+            [0.0425, '4.25%'],
+        ])('should format %s as %s', (fraction, expected) => {
+            expect(formatPercent(fraction)).toBe(expected);
         });
     });
 

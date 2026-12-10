@@ -32,6 +32,7 @@ interface ESPPTaxesUI {
     ltcg: string;
     total: string;
     details: ESPPDetailsUI[];
+    lossCarryforward: string | undefined;
 }
 
 interface ESPPDispositionUI {
@@ -123,7 +124,7 @@ function convertEsppSaleTaxesToUIState(salesTaxes: ESPPSaleTaxes[]): ESPPSaleTax
 }
 
 export { convertEsppTaxesToUIState, convertEsppSaleTaxesToUIState };
-export type { ESPPPurchaseTaxesUI, ESPPSaleTaxesUI };
+export type { ESPPPurchaseTaxesUI, ESPPSaleTaxesUI, ESPPTaxesUI };
 
 function _convertGainsToUI(gains: ESPPPurchaseGains | ESPPSaleGains): ESPPGainsUI {
     return {
@@ -177,6 +178,7 @@ function _convertTaxestoUI(taxes: ESPPTaxes): ESPPTaxesUI {
         ltcg: formatUSD(taxes.ltcg),
         total: formatUSD(taxes.total),
         details: _convertTaxestoDetailsUI(taxes),
+        lossCarryforward: taxes.lossCarryforward ? formatUSD(taxes.lossCarryforward) : undefined,
     };
 }
 

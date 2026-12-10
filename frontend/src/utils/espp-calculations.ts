@@ -7,6 +7,7 @@ import { INFINITE_DATE, addYears, latestDate } from '@/utils/date';
 const ESPP_DISCOUNT = 0.15;
 const ORDINARY_INCOME_TAX_RATE = 0.24;
 const LONG_TERM_CAPITAL_GAINS_TAX_RATE = 0.15;
+const CAPITAL_LOSS_INCOME_OFFSET_LIMIT = 3000;
 
 interface ESPPPurchaseGains {
     discountAmount: number;
@@ -25,6 +26,12 @@ interface ESPPTaxes {
     stcg: number;
     ltcg: number;
     total: number;
+    lossCarryforward: number;
+}
+
+interface CapitalGainTax {
+    tax: number;
+    lossCarryforward: number;
 }
 
 interface ESPPDisposition {
@@ -64,7 +71,7 @@ function loadESPPPurchasesTaxes(esppPurchasesRaw: ESPPPurchaseRaw[]): ESPPPurcha
 
     return {
         purchases,
-        sales: purchases.map(_createESPPSaleTaxes).flat(),
+        sales: purchases.map(createESPPSaleTaxes).flat(),
     };
 }
 
@@ -118,7 +125,15 @@ function clearMarketDependentValues(purchases: ESPPPurchaseTaxes[]): ESPPPurchas
     });
 }
 
-export { clearMarketDependentValues, loadESPPPurchasesTaxes, updateMarketDependentValues };
+export {
+    CAPITAL_LOSS_INCOME_OFFSET_LIMIT,
+    LONG_TERM_CAPITAL_GAINS_TAX_RATE,
+    ORDINARY_INCOME_TAX_RATE,
+    clearMarketDependentValues,
+    createESPPSaleTaxes,
+    loadESPPPurchasesTaxes,
+    updateMarketDependentValues,
+};
 export type {
     ESPPDisposition,
     ESPPDispositions,
@@ -203,15 +218,14 @@ function _calculateDisqualifyingDispositionSTCGTaxes(
     const marketGain = _guardMarketGain(gains.market);
 
     const discountTaxes = gains.discountAmount * ORDINARY_INCOME_TAX_RATE;
-    const marketGainTaxes = marketGain * ORDINARY_INCOME_TAX_RATE;
-
-    const total = discountTaxes + marketGainTaxes;
+    const capital = _calculateCapitalGainTax(marketGain, ORDINARY_INCOME_TAX_RATE);
 
     return {
         ordinaryIncome: discountTaxes,
-        stcg: marketGainTaxes,
+        stcg: capital.tax,
         ltcg: 0,
-        total: total,
+        total: discountTaxes + capital.tax,
+        lossCarryforward: capital.lossCarryforward,
     };
 }
 
@@ -262,23 +276,15 @@ function _calculateDisqualifyingDispositionLTCGTaxes(
 ): ESPPTaxes {
     const marketGain = _guardMarketGain(gains.market);
 
-    let marketGainTaxes = 0;
-
     const discountTaxes = gains.discountAmount * ORDINARY_INCOME_TAX_RATE;
-
-    if (marketGain >= 0) {
-        marketGainTaxes = marketGain * LONG_TERM_CAPITAL_GAINS_TAX_RATE;
-    } else {
-        marketGainTaxes = marketGain * ORDINARY_INCOME_TAX_RATE;
-    }
-
-    const total = discountTaxes + marketGainTaxes;
+    const capital = _calculateCapitalGainTax(marketGain, LONG_TERM_CAPITAL_GAINS_TAX_RATE);
 
     return {
         ordinaryIncome: discountTaxes,
         stcg: 0,
-        ltcg: marketGainTaxes,
-        total: total,
+        ltcg: capital.tax,
+        total: discountTaxes + capital.tax,
+        lossCarryforward: capital.lossCarryforward,
     };
 }
 
@@ -330,18 +336,20 @@ function _calculateQualifyingDispositionTaxes(
     const qualifyingGain = (marketPrice - purchasePrice) * shares;
     const qualifyingDiscount = offerStartPrice * ESPP_DISCOUNT * shares;
 
-    const smaller = Math.min(qualifyingDiscount, qualifyingGain);
+    const ordinaryIncome = Math.max(0, Math.min(qualifyingDiscount, qualifyingGain));
 
-    const ordinaryIncomeTaxes = smaller * ORDINARY_INCOME_TAX_RATE;
-    const longTermCapitalGainsTaxes = (qualifyingGain - smaller) * LONG_TERM_CAPITAL_GAINS_TAX_RATE;
-
-    const total = ordinaryIncomeTaxes + longTermCapitalGainsTaxes;
+    const ordinaryIncomeTaxes = ordinaryIncome * ORDINARY_INCOME_TAX_RATE;
+    const capital = _calculateCapitalGainTax(
+        qualifyingGain - ordinaryIncome,
+        LONG_TERM_CAPITAL_GAINS_TAX_RATE,
+    );
 
     return {
         ordinaryIncome: ordinaryIncomeTaxes,
         stcg: 0,
-        ltcg: longTermCapitalGainsTaxes,
-        total: total,
+        ltcg: capital.tax,
+        total: ordinaryIncomeTaxes + capital.tax,
+        lossCarryforward: capital.lossCarryforward,
     };
 }
 
@@ -354,6 +362,17 @@ function _calculateQualifyingDispositionOutcome(
     }
 
     return ESPPTaxOutcome.BEST;
+}
+
+// With no other capital gains to cancel, a loss reduces ordinary income up to a limit.
+function _calculateCapitalGainTax(gain: number, gainRate: number): CapitalGainTax {
+    if (gain >= 0) {
+        return { tax: gain * gainRate, lossCarryforward: 0 };
+    }
+
+    const offset = Math.min(-gain, CAPITAL_LOSS_INCOME_OFFSET_LIMIT);
+
+    return { tax: -offset * ORDINARY_INCOME_TAX_RATE, lossCarryforward: -gain - offset };
 }
 
 function _guardMarketGain(marketGain: number | undefined): number {
@@ -375,7 +394,7 @@ function _calculateQualifyingDispositionDate(grantDate: Date, purchaseDate: Date
     return latestDate(twoYearsAfterGrantDate, oneYearAfterPurchaseDate);
 }
 
-function _createESPPSaleTaxes(purchase: ESPPPurchaseTaxes): ESPPSaleTaxes[] {
+function createESPPSaleTaxes(purchase: ESPPPurchaseTaxes): ESPPSaleTaxes[] {
     return purchase.sales.map((sale) => {
         const saleFraction = sale.shares / purchase.shares;
 
@@ -405,12 +424,12 @@ function _calcSaleDisposition(
     sale: ESPPSale,
     gains: ESPPSaleGains,
 ): ESPPDisposition {
-    if (sale.date < _calculateLongTermGainsDate(purchase.purchaseDate)) {
+    if (sale.date <= _calculateLongTermGainsDate(purchase.purchaseDate)) {
         return _createDisqualifyingDispositionSTCG(purchase, gains, sale.price);
     }
 
     if (
-        sale.date < _calculateQualifyingDispositionDate(purchase.grantDate, purchase.purchaseDate)
+        sale.date <= _calculateQualifyingDispositionDate(purchase.grantDate, purchase.purchaseDate)
     ) {
         return _createDisqualifyingDispositionLTCG(purchase, gains, sale.price);
     }

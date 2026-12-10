@@ -3,6 +3,7 @@ import CellDetails from '@/components/molecules/CellDetails/CellDetails.astro';
 import DateInput from '@/components/molecules/DateInput/DateInput.astro';
 import FileUpload from '@/components/molecules/FileUpload/FileUpload.astro';
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+import ESPPMethodology from '@/components/organisms/ESPPMethodology/ESPPMethodology.astro';
 import ESPPSalesTable from '@/components/organisms/ESPPSalesTable/ESPPSalesTable.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
@@ -257,6 +258,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                                                         <CellDetails
                                                             lineItemsXFor="purchase.dispositions?.disqualifyingSTCG.taxes.details"
                                                             totalXText="purchase.dispositions?.disqualifyingSTCG.taxes.total"
+                                                            carryforwardXText="purchase.dispositions?.disqualifyingSTCG.taxes.lossCarryforward"
                                                         />
                                                     </div>
                                                     {/* eslint-enable max-len */}
@@ -284,6 +286,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                                                         <CellDetails
                                                             lineItemsXFor="purchase.dispositions?.disqualifyingLTCG.taxes.details"
                                                             totalXText="purchase.dispositions?.disqualifyingLTCG.taxes.total"
+                                                            carryforwardXText="purchase.dispositions?.disqualifyingLTCG.taxes.lossCarryforward"
                                                         />
                                                     </div>
                                                     {/* eslint-enable max-len */}
@@ -311,6 +314,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                                                         <CellDetails
                                                             lineItemsXFor="purchase.dispositions?.qualifying.taxes.details"
                                                             totalXText="purchase.dispositions?.qualifying.taxes.total"
+                                                            carryforwardXText="purchase.dispositions?.qualifying.taxes.lossCarryforward"
                                                         />
                                                     </div>
                                                     {/* eslint-enable max-len */}
@@ -413,6 +417,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                     </div>
                 </div>
             </div>
+            <ESPPMethodology />
         </div>
     </section>
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import {
+    addYears,
     formatDateYYYYMMDD,
     latestDate,
     firstDayOfNextYearFromDate,
@@ -40,5 +41,11 @@ describe('date', () => {
             const weeks = weeksBewteenDates(date1, date2);
             expect(weeks).toBeCloseTo(52.3, 0.1);
         });
+    });
+});
+
+describe('addYears from a leap day', () => {
+    test('should land on the last day of February', () => {
+        expect(addYears(new Date('2024-02-29'), 1)).toEqual(new Date('2025-02-28'));
     });
 });
