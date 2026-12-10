@@ -21,5 +21,5 @@ export { parseLot } from '#/espp/lot.ts';
 export type { ESPPLot, ESPPSale } from '#/espp/lot.ts';
 export type { ESPPPurchaseInput, ESPPPurchaseRaw } from '#/espp/record.ts';
 export { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';
-export { calculatePaychecksRemaining } from '#/paycheck/remaining.ts';
-export type { PaychecksRemainingInput } from '#/paycheck/remaining.ts';
+export { calculatePaychecksRemaining, isPayFrequency } from '#/paycheck/remaining.ts';
+export type { PayFrequency, PaychecksRemainingInput } from '#/paycheck/remaining.ts';

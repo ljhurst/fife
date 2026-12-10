@@ -1,10 +1,19 @@
-import { calculatePaychecksRemaining, type PaychecksRemainingInput } from '@fife/core';
+import {
+    calculatePaychecksRemaining,
+    isPayFrequency,
+    type PaychecksRemainingInput,
+} from '@fife/core';
 
 import { get } from '@/api/resources/user';
 import type { XData } from '@/domain/components/x-data';
 import { register } from '@/utils/alpine-components';
 import { getCurrentUser } from '@/utils/auth';
 import { hasAllValues } from '@/utils/form';
+
+interface ParsedPaycheckInput {
+    paychecksPerYear: number;
+    nextPaycheckDate: Date;
+}
 
 type PaychecksRemainingXData = XData<
     {
@@ -64,7 +73,7 @@ register('paychecksRemainingXData', paychecksRemainingXData);
 
 function parsePaycheckRemainingInputs(
     data: Record<string, string | number | null>,
-): PaychecksRemainingInput {
+): ParsedPaycheckInput {
     return {
         paychecksPerYear: parseInt(data.paychecksPerYear as string),
         // An empty field must stay invalid; `new Date(null)` would be a real date.
@@ -72,6 +81,6 @@ function parsePaycheckRemainingInputs(
     };
 }
 
-function isInputReady(input: PaychecksRemainingInput): boolean {
-    return hasAllValues(input) && input.paychecksPerYear > 0;
+function isInputReady(input: ParsedPaycheckInput): input is PaychecksRemainingInput {
+    return hasAllValues(input) && isPayFrequency(input.paychecksPerYear);
 }
