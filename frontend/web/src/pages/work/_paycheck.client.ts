@@ -43,13 +43,13 @@ function paychecksRemainingXData(): PaychecksRemainingXData {
             showPaychecksRemaining(this: PaychecksRemainingXData): boolean {
                 const input = parsePaycheckRemainingInputs(this.data);
 
-                return hasAllValues(input);
+                return isInputReady(input);
             },
             onPaychecksRemainingInput(this: PaychecksRemainingXData): void {
                 const inputs = parsePaycheckRemainingInputs(this.data);
                 console.log('Inputs:', inputs);
 
-                if (!hasAllValues(inputs)) {
+                if (!isInputReady(inputs)) {
                     this.data.paychecksRemaining = null;
                     return;
                 }
@@ -66,9 +66,12 @@ function parsePaycheckRemainingInputs(
     data: Record<string, string | number | null>,
 ): PaychecksRemainingInput {
     return {
-        // Zero paychecks a year is as good as empty.
-        paychecksPerYear: parseInt(data.paychecksPerYear as string) || NaN,
+        paychecksPerYear: parseInt(data.paychecksPerYear as string),
         // An empty field must stay invalid; `new Date(null)` would be a real date.
         nextPaycheckDate: new Date((data.nextPaycheckDate as string | null) ?? ''),
     };
+}
+
+function isInputReady(input: PaychecksRemainingInput): boolean {
+    return hasAllValues(input) && input.paychecksPerYear > 0;
 }
