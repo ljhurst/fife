@@ -1,12 +1,9 @@
 import {
-    clearMarketDependentValues,
+    type ESPPLot,
     type ESPPPurchaseInput,
     type ESPPPurchaseRaw,
-    type ESPPPurchaseTaxes,
-    type ESPPSaleTaxes,
     ESPPTaxOutcome,
-    loadESPPPurchasesTaxes,
-    updateMarketDependentValues,
+    parseLot,
 } from '@fife/core';
 
 import { create, remove } from '@/api/resources/espp-lot';
@@ -19,8 +16,8 @@ import {
     isESPPPurchaseInputValid,
 } from '@/domain/espp/espp-purchase-raw';
 import {
-    convertEsppTaxesToUIState,
-    convertEsppSaleTaxesToUIState,
+    convertLotsToUIState,
+    convertSalesToUIState,
     type ESPPPurchaseTaxesUI,
     type ESPPSaleTaxesUI,
 } from '@/pages/work/_espp.utils';
@@ -35,7 +32,7 @@ type PurchaseTableXData = XData<
     {
         user: CurrentUser | null;
         nkeMarketPrice: string;
-        purchases: ESPPPurchaseTaxes[];
+        lots: ESPPLot[];
         displayPurchases: ESPPPurchaseTaxesUI[];
         displaySales: ESPPSaleTaxesUI[];
         outcomeClasses: Record<ESPPTaxOutcome, string>;
@@ -48,8 +45,8 @@ type PurchaseTableXData = XData<
     {
         isLastElement: typeof isLastElement;
         init: () => Promise<void>;
-        setPurchases: (esppPurchaseTaxes: ESPPPurchaseTaxes[]) => void;
-        setSales: (esppSalesTaxes: ESPPSaleTaxes[]) => void;
+        setLots: (lots: ESPPLot[]) => void;
+        renderTables: () => void;
         showTaxConsiderations: () => boolean;
         onFileUpload: (event: CustomEvent) => void;
         onMarketPriceInput: () => void;
@@ -72,7 +69,7 @@ function purchaseTableXData(): PurchaseTableXData {
         data: {
             user: null,
             nkeMarketPrice: '',
-            purchases: [],
+            lots: [],
             displayPurchases: [],
             displaySales: [],
             outcomeClasses: {
@@ -100,24 +97,28 @@ function purchaseTableXData(): PurchaseTableXData {
                     this.data.isLoadingESPPLots = true;
                     const userLots = await esppLotList(this.data.user.id);
 
-                    const purchasesAndSalesWithTaxes = loadESPPPurchasesTaxes(userLots);
-                    this.methods.setPurchases.bind(this)(purchasesAndSalesWithTaxes.purchases);
-                    this.methods.setSales.bind(this)(purchasesAndSalesWithTaxes.sales);
+                    this.methods.setLots.bind(this)(userLots.map(parseLot));
                 } catch (error) {
                     console.error('Error fetching ESPP lots:', error);
                 } finally {
                     this.data.isLoadingESPPLots = false;
                 }
             },
-            setPurchases(this: PurchaseTableXData, esppPurchaseTaxes: ESPPPurchaseTaxes[]): void {
-                this.data.purchases = esppPurchaseTaxes;
-                this.data.displayPurchases = convertEsppTaxesToUIState(esppPurchaseTaxes);
+            setLots(this: PurchaseTableXData, lots: ESPPLot[]): void {
+                this.data.lots = lots;
+                this.methods.renderTables.bind(this)();
             },
-            setSales(this: PurchaseTableXData, esppSalesTaxes: ESPPSaleTaxes[]): void {
-                this.data.displaySales = convertEsppSaleTaxesToUIState(esppSalesTaxes);
+            renderTables(this: PurchaseTableXData): void {
+                const marketPrice = parseFloat(this.data.nkeMarketPrice);
+
+                this.data.displayPurchases = convertLotsToUIState(
+                    this.data.lots,
+                    isNaN(marketPrice) ? undefined : marketPrice,
+                );
+                this.data.displaySales = convertSalesToUIState(this.data.lots);
             },
             showTaxConsiderations(this: PurchaseTableXData): boolean {
-                return !!this.data.user || this.data.purchases.length > 0;
+                return !!this.data.user || this.data.lots.length > 0;
             },
             async onFileUpload(this: PurchaseTableXData, event: CustomEvent): Promise<void> {
                 if (!event.detail) {
@@ -132,26 +133,10 @@ function purchaseTableXData(): PurchaseTableXData {
                     ...record,
                 })) as ESPPPurchaseRaw[];
 
-                const userLotsWithTaxes = loadESPPPurchasesTaxes(esppPurchases).purchases;
-                this.methods.setPurchases.bind(this)(userLotsWithTaxes);
+                this.methods.setLots.bind(this)(esppPurchases.map(parseLot));
             },
             onMarketPriceInput(this: PurchaseTableXData): void {
-                const marketPrice = parseFloat(this.data.nkeMarketPrice);
-                console.log('Market Price:', marketPrice);
-
-                if (isNaN(marketPrice)) {
-                    const clearedPurchases = clearMarketDependentValues(this.data.purchases);
-                    this.methods.setPurchases.bind(this)(clearedPurchases);
-                    return;
-                }
-
-                const updatedPurchases = updateMarketDependentValues(
-                    this.data.purchases,
-                    marketPrice,
-                );
-                this.methods.setPurchases.bind(this)(updatedPurchases);
-
-                console.log('Purchases:', this.data.purchases);
+                this.methods.renderTables.bind(this)();
             },
             displayRequiredFields(): string {
                 return arrayToCommaSeparatedString(ESPP_PURCHASE_INPUT_REQUIRED_FIELDS);
@@ -178,10 +163,7 @@ function purchaseTableXData(): PurchaseTableXData {
                     await create(this.data.user.id, this.data.newESPPLot);
                     const userLots = await esppLotList(this.data.user.id);
 
-                    const userLotsWithTaxes = loadESPPPurchasesTaxes(userLots).purchases;
-                    this.methods.setPurchases.bind(this)(userLotsWithTaxes);
-
-                    this.methods.onMarketPriceInput.bind(this)();
+                    this.methods.setLots.bind(this)(userLots.map(parseLot));
                     this.methods.closeNewLotModal.bind(this)();
                 } catch (error) {
                     console.error('Error creating new ESPP lot:', error);
@@ -246,10 +228,10 @@ function purchaseTableXData(): PurchaseTableXData {
 
                     await remove(this.data.user.id, selectedPurchaseId);
 
-                    const remainingPurchases = this.data.purchases.filter(
-                        (purchase) => purchase.id !== selectedPurchaseId,
+                    const remainingLots = this.data.lots.filter(
+                        (lot) => lot.id !== selectedPurchaseId,
                     );
-                    this.methods.setPurchases.bind(this)(remainingPurchases);
+                    this.methods.setLots.bind(this)(remainingLots);
                 } catch (error) {
                     console.error('Error deleting ESPP lot:', error);
                 } finally {
