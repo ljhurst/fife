@@ -5,9 +5,10 @@ interface Props {
         amount: number;
     }>;
     totalXText: string;
+    carryforwardXText?: string;
 }
 
-const { lineItemsXFor, totalXText } = Astro.props;
+const { lineItemsXFor, totalXText, carryforwardXText } = Astro.props;
 ---
 
 <div
@@ -24,4 +25,12 @@ const { lineItemsXFor, totalXText } = Astro.props;
         <span class="has-text-weight-bold">Total:</span>
         <span class="ml-2 has-text-weight-bold" x-text={totalXText}></span>
     </div>
+    {
+        carryforwardXText && (
+            <div x-show={carryforwardXText}>
+                <span>Carried forward:</span>
+                <span class="ml-2" x-text={carryforwardXText} />
+            </div>
+        )
+    }
 </div>

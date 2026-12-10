@@ -126,6 +126,9 @@ function clearMarketDependentValues(purchases: ESPPPurchaseTaxes[]): ESPPPurchas
 }
 
 export {
+    CAPITAL_LOSS_INCOME_OFFSET_LIMIT,
+    LONG_TERM_CAPITAL_GAINS_TAX_RATE,
+    ORDINARY_INCOME_TAX_RATE,
     clearMarketDependentValues,
     createESPPSaleTaxes,
     loadESPPPurchasesTaxes,

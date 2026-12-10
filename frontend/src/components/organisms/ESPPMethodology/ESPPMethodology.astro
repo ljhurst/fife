@@ -1,0 +1,29 @@
+---
+import {
+    CAPITAL_LOSS_INCOME_OFFSET_LIMIT,
+    LONG_TERM_CAPITAL_GAINS_TAX_RATE,
+    ORDINARY_INCOME_TAX_RATE,
+} from '@/utils/espp-calculations';
+
+const formatRate = (rate: number): string => `${Math.round(rate * 100)}%`;
+const lossLimit = `$${CAPITAL_LOSS_INCOME_OFFSET_LIMIT.toLocaleString('en-US')}`;
+---
+
+<details class="box">
+    <summary class="has-text-weight-semibold is-clickable">How this is calculated</summary>
+    <div class="content mt-4">
+        <ul>
+            <li>
+                Rates used: {formatRate(ORDINARY_INCOME_TAX_RATE)} ordinary income, {
+                    formatRate(LONG_TERM_CAPITAL_GAINS_TAX_RATE)
+                } long-term capital gains. State and local tax aren't included.
+            </li>
+            <li>Losses assume you have no other capital gains.</li>
+            <li>
+                Up to {lossLimit} of loss a year reduces ordinary income; the rest carries forward.
+            </li>
+            <li>That limit is applied to each lot or sale separately.</li>
+            <li>Long-term and qualifying treatment start the day after the anniversary.</li>
+        </ul>
+    </div>
+</details>
