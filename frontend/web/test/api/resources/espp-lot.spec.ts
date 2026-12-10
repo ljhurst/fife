@@ -1,34 +1,23 @@
-import type { ESPPPurchaseRaw } from '@fife/core';
+import { parseNewLot } from '@fife/core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { API_HOST } from '@/api/constants';
-import { create, remove, get } from '@/api/resources/espp-lot';
+import { create, list, remove } from '@/api/resources/espp-lot';
 
 describe('espp-lot', () => {
     const mockUserId = 'user-123';
     const mockLotId = 'lot-456';
 
-    const mockESPPLot: ESPPPurchaseRaw = {
-        id: mockLotId,
+    const mockBody = {
         grantDate: '2023-01-01',
         purchaseDate: '2023-06-30',
-        offerStartPrice: '150.00',
-        offerEndPrice: '160.00',
-        purchasePrice: '136.00',
-        shares: '10',
-    };
-
-    const mockCreatedLot = {
-        id: mockLotId,
-        userId: mockUserId,
-        grantDate: '2023-01-01',
-        purchaseDate: '2023-06-30',
-        offerStartPrice: 150.0,
-        offerEndPrice: 160.0,
-        purchasePrice: 136.0,
+        offerStartPrice: 150,
+        offerEndPrice: 160,
+        purchasePrice: 136,
         shares: 10,
-        createdAt: '2023-07-01T00:00:00Z',
     };
+    const mockRecord = { id: mockLotId, ...mockBody };
+    const mockNewLot = parseNewLot(mockBody);
 
     beforeEach(() => {
         vi.resetAllMocks();
@@ -39,31 +28,48 @@ describe('espp-lot', () => {
         localStorage.clear();
     });
 
-    describe('create', () => {
-        it('should create an ESPP lot successfully', async () => {
+    describe('list', () => {
+        it('should return parsed lots, then serve them from the cache', async () => {
             global.fetch = vi.fn().mockResolvedValue({
                 ok: true,
-                json: vi.fn().mockResolvedValue(mockCreatedLot),
+                json: vi.fn().mockResolvedValue([mockRecord]),
+            });
+            const expected = [{ id: mockLotId, ...mockNewLot, sales: [] }];
+
+            expect(await list(mockUserId)).toEqual(expected);
+            expect(await list(mockUserId)).toEqual(expected);
+
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/user/espp-lot`, {
+                headers: {},
+            });
+        });
+
+        it('should throw error on API failure', async () => {
+            global.fetch = vi.fn().mockResolvedValue({
+                ok: false,
+                statusText: 'Internal Server Error',
             });
 
-            const result = await create(mockUserId, mockESPPLot);
+            await expect(list(mockUserId)).rejects.toThrow(
+                'Error fetching ESPP lots: Internal Server Error',
+            );
+        });
+    });
+
+    describe('create', () => {
+        it('should send the lot with plain dates and numbers', async () => {
+            global.fetch = vi.fn().mockResolvedValue({ ok: true });
+
+            await create(mockUserId, mockNewLot);
 
             expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/espp/lot`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    grantDate: mockESPPLot.grantDate,
-                    purchaseDate: mockESPPLot.purchaseDate,
-                    offerStartPrice: parseFloat(mockESPPLot.offerStartPrice),
-                    offerEndPrice: parseFloat(mockESPPLot.offerEndPrice),
-                    purchasePrice: parseFloat(mockESPPLot.purchasePrice),
-                    shares: parseFloat(mockESPPLot.shares),
-                }),
+                body: JSON.stringify(mockBody),
             });
-
-            expect(result).toEqual(mockCreatedLot);
         });
 
         it('should throw error on create failure', async () => {
@@ -72,7 +78,7 @@ describe('espp-lot', () => {
                 statusText: 'Bad Request',
             });
 
-            await expect(create(mockUserId, mockESPPLot)).rejects.toThrow(
+            await expect(create(mockUserId, mockNewLot)).rejects.toThrow(
                 'Error creating ESPP lot: Bad Request',
             );
         });
@@ -100,44 +106,6 @@ describe('espp-lot', () => {
 
             await expect(remove(mockUserId, mockLotId)).rejects.toThrow(
                 'Error deleting ESPP lot: Not Found',
-            );
-        });
-    });
-
-    describe('get', () => {
-        it('should fetch an ESPP lot successfully', async () => {
-            global.fetch = vi.fn().mockResolvedValue({
-                ok: true,
-                json: vi.fn().mockResolvedValue(mockCreatedLot),
-            });
-
-            const result = await get(mockLotId);
-
-            expect(global.fetch).toHaveBeenCalledWith(`${API_HOST}/espp/lot/${mockLotId}`, {
-                headers: {},
-            });
-            expect(result).toEqual(mockCreatedLot);
-        });
-
-        it('should throw error when lot is not found', async () => {
-            global.fetch = vi.fn().mockResolvedValue({
-                ok: false,
-                status: 404,
-                statusText: 'Not Found',
-            });
-
-            await expect(get(mockLotId)).rejects.toThrow(`ESPP lot not found: ${mockLotId}`);
-        });
-
-        it('should throw error on API failure', async () => {
-            global.fetch = vi.fn().mockResolvedValue({
-                ok: false,
-                status: 500,
-                statusText: 'Internal Server Error',
-            });
-
-            await expect(get(mockLotId)).rejects.toThrow(
-                'Error fetching ESPP lot: Internal Server Error',
             );
         });
     });

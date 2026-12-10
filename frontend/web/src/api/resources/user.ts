@@ -1,6 +1,4 @@
-import type { ESPPPurchaseRaw } from '@fife/core';
-
-import { API_HOST, CACHE_BASE_USER, CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
+import { API_HOST, CACHE_BASE_USER } from '@/api/constants';
 import type { Settings, RawUserSettings, UserSettings } from '@/domain/user/user-settings';
 import { authHeader } from '@/utils/auth';
 import { getCachedItem, setCachedItem, getCacheKey } from '@/utils/cache';
@@ -52,30 +50,7 @@ async function update(userId: string, userSettings: Settings): Promise<UserSetti
     return parseRawUser(rawUser);
 }
 
-async function esppLotList(userId: string): Promise<ESPPPurchaseRaw[]> {
-    const cacheKey = getCacheKey([CACHE_BASE_USER_ESPP_LOT, userId]);
-    const cachedLots = getCachedItem(cacheKey) as ESPPPurchaseRaw[] | null;
-
-    if (cachedLots) {
-        return cachedLots;
-    }
-
-    const response = await fetch(`${API_HOST}/user/espp-lot`, {
-        headers: await authHeader(),
-    });
-
-    if (!response.ok) {
-        throw new Error(`Error fetching ESPP lots: ${response.statusText}`);
-    }
-
-    const rawLots = await response.json();
-
-    setCachedItem(cacheKey, rawLots);
-
-    return rawLots;
-}
-
-export { get, update, esppLotList };
+export { get, update };
 
 function parseRawUser(rawUser: RawUserSettings): UserSettings {
     return {

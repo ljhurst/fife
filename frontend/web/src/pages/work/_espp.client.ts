@@ -1,19 +1,19 @@
 import {
     type ESPPLot,
-    type ESPPPurchaseInput,
-    type ESPPPurchaseRaw,
+    type ESPPLotRecord,
     ESPPTaxOutcome,
     parseLot,
+    parseNewLot,
 } from '@fife/core';
 
-import { create, remove } from '@/api/resources/espp-lot';
-import { esppLotList } from '@/api/resources/user';
+import { create, list, remove } from '@/api/resources/espp-lot';
 import type { CurrentUser } from '@/domain/auth/current-user';
 import type { XData } from '@/domain/components/x-data';
 import {
     ESPP_PURCHASE_INPUT_REQUIRED_FIELDS,
     createESPPPurchaseInput,
     isESPPPurchaseInputValid,
+    type ESPPPurchaseInput,
 } from '@/domain/espp/espp-purchase-raw';
 import {
     convertLotsToUIState,
@@ -95,9 +95,7 @@ function purchaseTableXData(): PurchaseTableXData {
 
                 try {
                     this.data.isLoadingESPPLots = true;
-                    const userLots = await esppLotList(this.data.user.id);
-
-                    this.methods.setLots.bind(this)(userLots.map(parseLot));
+                    this.methods.setLots.bind(this)(await list(this.data.user.id));
                 } catch (error) {
                     console.error('Error fetching ESPP lots:', error);
                 } finally {
@@ -131,7 +129,7 @@ function purchaseTableXData(): PurchaseTableXData {
                 const esppPurchases = csvRecords.map((record, index) => ({
                     id: `upload-${index}`,
                     ...record,
-                })) as ESPPPurchaseRaw[];
+                })) as ESPPLotRecord[];
 
                 this.methods.setLots.bind(this)(esppPurchases.map(parseLot));
             },
@@ -160,10 +158,9 @@ function purchaseTableXData(): PurchaseTableXData {
                 try {
                     this.data.isSavingNewLot = true;
 
-                    await create(this.data.user.id, this.data.newESPPLot);
-                    const userLots = await esppLotList(this.data.user.id);
+                    await create(this.data.user.id, parseNewLot(this.data.newESPPLot));
 
-                    this.methods.setLots.bind(this)(userLots.map(parseLot));
+                    this.methods.setLots.bind(this)(await list(this.data.user.id));
                     this.methods.closeNewLotModal.bind(this)();
                 } catch (error) {
                     console.error('Error creating new ESPP lot:', error);
