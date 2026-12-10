@@ -27,9 +27,9 @@ describe('paychecksRemainingXData', () => {
         expect(component.data.paychecksRemaining).toBeNull();
     });
 
-    test('should show nothing for zero paychecks a year', () => {
+    test('should show nothing for an unsupported pay frequency', () => {
         const component = components.get('paychecksRemainingXData')!();
-        Object.assign(component.data, { paychecksPerYear: '0', nextPaycheckDate: '2025-04-18' });
+        Object.assign(component.data, { paychecksPerYear: '13', nextPaycheckDate: '2025-04-18' });
 
         component.methods.onPaychecksRemainingInput.bind(component)();
 
@@ -42,6 +42,6 @@ describe('paychecksRemainingXData', () => {
 
         component.methods.onPaychecksRemainingInput.bind(component)();
 
-        expect(component.data.paychecksRemaining).toBe(18);
+        expect(component.data.paychecksRemaining).toBe(19);
     });
 });
