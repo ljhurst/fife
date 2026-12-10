@@ -1,3 +1,5 @@
+export { calculateMaximize401k } from '#/401k/maximize.ts';
+export type { Maximize401kBreakdown, Maximize401kInput } from '#/401k/maximize.ts';
 export {
     CAPITAL_LOSS_INCOME_OFFSET_LIMIT,
     LONG_TERM_CAPITAL_GAINS_TAX_RATE,
@@ -19,3 +21,5 @@ export { parseLot } from '#/espp/lot.ts';
 export type { ESPPLot, ESPPSale } from '#/espp/lot.ts';
 export type { ESPPPurchaseInput, ESPPPurchaseRaw } from '#/espp/record.ts';
 export { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';
+export { calculatePaychecksRemaining } from '#/paycheck/remaining.ts';
+export type { PaychecksRemainingInput } from '#/paycheck/remaining.ts';

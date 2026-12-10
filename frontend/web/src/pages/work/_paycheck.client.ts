@@ -1,12 +1,9 @@
+import { calculatePaychecksRemaining, type PaychecksRemainingInput } from '@fife/core';
+
 import { get } from '@/api/resources/user';
 import type { XData } from '@/domain/components/x-data';
-import type { PaychecksRemainingInput } from '@/domain/paycheck/paychecks-remaining-input';
 import { register } from '@/utils/alpine-components';
 import { getCurrentUser } from '@/utils/auth';
-import {
-    isPaychecksRemainingInputsReady,
-    calculatePaychecksRemaining,
-} from '@/utils/paychecks-remaining';
 
 type PaychecksRemainingXData = XData<
     {
@@ -45,13 +42,13 @@ function paychecksRemainingXData(): PaychecksRemainingXData {
             showPaychecksRemaining(this: PaychecksRemainingXData): boolean {
                 const input = parsePaycheckRemainingInputs(this.data);
 
-                return isPaychecksRemainingInputsReady(input);
+                return isInputReady(input);
             },
             onPaychecksRemainingInput(this: PaychecksRemainingXData): void {
                 const inputs = parsePaycheckRemainingInputs(this.data);
                 console.log('Inputs:', inputs);
 
-                if (!isPaychecksRemainingInputsReady(inputs)) {
+                if (!isInputReady(inputs)) {
                     this.data.paychecksRemaining = null;
                     return;
                 }
@@ -69,6 +66,11 @@ function parsePaycheckRemainingInputs(
 ): PaychecksRemainingInput {
     return {
         paychecksPerYear: parseInt(data.paychecksPerYear as string),
-        nextPaycheckDate: new Date(data.nextPaycheckDate as string),
+        // An empty field must stay invalid; `new Date(null)` would be a real date.
+        nextPaycheckDate: new Date((data.nextPaycheckDate as string | null) ?? ''),
     };
+}
+
+function isInputReady(input: PaychecksRemainingInput): boolean {
+    return Boolean(input.paychecksPerYear) && !Number.isNaN(input.nextPaycheckDate.getTime());
 }

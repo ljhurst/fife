@@ -29,7 +29,7 @@ Finance for Everyone
 `frontend/` is an npm workspace. Run the commands below from it.
 
 - `frontend/web`: the app
-- `frontend/core` (`@fife/core`): ESPP calculations, with no browser dependencies
+- `frontend/core` (`@fife/core`): the finance calculations, with no browser dependencies
 
 ### Framework
 
