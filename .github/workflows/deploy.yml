@@ -40,4 +40,4 @@ jobs:
       node-version-file: frontend/.nvmrc
       build-command: >-
         cd frontend && npm ci && npm run build
-        && mkdir -p ../site && cp -r dist/. ../site/
+        && mkdir -p ../site && cp -r web/dist/. ../site/

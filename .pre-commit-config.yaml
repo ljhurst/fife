@@ -73,12 +73,12 @@ repos:
         name: prettier
         language: system
         entry: npm --prefix frontend run format:check
-        files: ^frontend/(src|test)/.*\.(js|jsx|ts|tsx|astro)$
+        files: ^frontend/(web|core)/(src|test)/.*\.(js|jsx|ts|tsx|astro)$
         pass_filenames: false
 
       - id: eslint
         name: eslint
         language: system
         entry: npm --prefix frontend run lint
-        files: ^frontend/(src|test)/.*\.(js|jsx|ts|tsx|astro)$
+        files: ^frontend/(web|core)/(src|test)/.*\.(js|jsx|ts|tsx|astro)$
         pass_filenames: false
