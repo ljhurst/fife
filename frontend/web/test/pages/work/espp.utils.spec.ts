@@ -1,7 +1,7 @@
+import { loadESPPPurchasesTaxes, updateMarketDependentValues } from '@fife/core';
 import { describe, expect, test } from 'vitest';
 
 import { convertEsppTaxesToUIState, type ESPPTaxesUI } from '@/pages/work/_espp.utils';
-import { loadESPPPurchasesTaxes, updateMarketDependentValues } from '@/utils/espp-calculations';
 
 function stcgTaxesAt(marketPrice: number): ESPPTaxesUI {
     const { purchases } = loadESPPPurchasesTaxes([

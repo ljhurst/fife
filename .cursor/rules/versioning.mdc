@@ -5,9 +5,9 @@ alwaysApply: true
 
 # Versioning
 
-Every PR that changes `frontend/` bumps the version in `frontend/package.json`, using [SemVer](https://semver.org/). Commit the bump separately as "Bump version to X.Y.Z".
+Every PR that changes the site, in `frontend/web/` or `frontend/core/`, bumps the version in `frontend/web/package.json`, using [SemVer](https://semver.org/). Commit the bump separately as "Bump version to X.Y.Z".
 
-Bump with `npm version <major|minor|patch> --no-git-tag-version` in `frontend/`. It updates the lockfile too and doesn't create a tag.
+Bump with `npm version <major|minor|patch> -w web --no-git-tag-version` in `frontend/`. It updates the lockfile too and doesn't create a tag.
 
 ## Which number
 
@@ -17,6 +17,8 @@ While the version is `0.x`:
 - **Patch:** bug fixes, refactors, and dependency upgrades.
 
 From `1.0.0` on, breaking changes bump **major**.
+
+A PR that changes `frontend/core/` also bumps its own version (`-w core`).
 
 ## Skip
 

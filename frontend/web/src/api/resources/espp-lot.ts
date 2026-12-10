@@ -1,5 +1,6 @@
+import type { ESPPPurchaseInput, ESPPPurchaseRaw } from '@fife/core';
+
 import { API_HOST, CACHE_BASE_USER_ESPP_LOT } from '@/api/constants';
-import { type ESPPPurchaseInput, type ESPPPurchaseRaw } from '@/domain/espp/espp-purchase-raw';
 import { authHeader } from '@/utils/auth';
 import { deleteCachedItem, getCacheKey } from '@/utils/cache';
 

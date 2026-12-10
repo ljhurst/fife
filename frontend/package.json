@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "workspaces": [
-        "web"
+        "web",
+        "core"
     ],
     "scripts": {
         "format": "prettier --write \"{web,core}/{src,test}/**/*.{js,jsx,ts,tsx,astro}\"",

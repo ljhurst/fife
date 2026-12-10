@@ -1,3 +1,14 @@
+import {
+    clearMarketDependentValues,
+    type ESPPPurchaseInput,
+    type ESPPPurchaseRaw,
+    type ESPPPurchaseTaxes,
+    type ESPPSaleTaxes,
+    ESPPTaxOutcome,
+    loadESPPPurchasesTaxes,
+    updateMarketDependentValues,
+} from '@fife/core';
+
 import { create, remove } from '@/api/resources/espp-lot';
 import { esppLotList } from '@/api/resources/user';
 import type { CurrentUser } from '@/domain/auth/current-user';
@@ -6,10 +17,7 @@ import {
     ESPP_PURCHASE_INPUT_REQUIRED_FIELDS,
     createESPPPurchaseInput,
     isESPPPurchaseInputValid,
-    type ESPPPurchaseInput,
-    type ESPPPurchaseRaw,
 } from '@/domain/espp/espp-purchase-raw';
-import { ESPPTaxOutcome } from '@/domain/espp/espp-tax-outcome';
 import {
     convertEsppTaxesToUIState,
     convertEsppSaleTaxesToUIState,
@@ -20,13 +28,6 @@ import { register } from '@/utils/alpine-components';
 import { isLastElement } from '@/utils/array';
 import { getCurrentUser } from '@/utils/auth';
 import { csvToJson } from '@/utils/data';
-import {
-    clearMarketDependentValues,
-    loadESPPPurchasesTaxes,
-    type ESPPPurchaseTaxes,
-    type ESPPSaleTaxes,
-    updateMarketDependentValues,
-} from '@/utils/espp-calculations';
 import { read } from '@/utils/file';
 import { arrayToCommaSeparatedString } from '@/utils/string';
 

@@ -1,15 +1,4 @@
-interface ESPPPurchaseInput {
-    grantDate: string;
-    purchaseDate: string;
-    offerStartPrice: string;
-    offerEndPrice: string;
-    purchasePrice: string;
-    shares: string;
-}
-
-interface ESPPPurchaseRaw extends ESPPPurchaseInput {
-    id: string;
-}
+import type { ESPPPurchaseInput } from '@fife/core';
 
 const ESPP_PURCHASE_INPUT_REQUIRED_FIELDS = [
     'grantDate',
@@ -38,4 +27,3 @@ function isESPPPurchaseInputValid(purchase: ESPPPurchaseInput): boolean {
 }
 
 export { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS, createESPPPurchaseInput, isESPPPurchaseInputValid };
-export type { ESPPPurchaseInput, ESPPPurchaseRaw };

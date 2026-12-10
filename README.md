@@ -26,6 +26,11 @@ Finance for Everyone
 
 ## UI
 
+`frontend/` is an npm workspace. Run the commands below from it.
+
+- `frontend/web`: the app
+- `frontend/core` (`@fife/core`): ESPP calculations, with no browser dependencies
+
 ### Framework
 
 The app is built with [Astro](https://astro.build/). Run locally with
@@ -38,13 +43,13 @@ npm run dev
 
 #### Unit Tests
 
-We use [Vitest](https://vitest.dev/) for unit tests. Unit tests are in `test/unit`
+We use [Vitest](https://vitest.dev/) for unit tests. Unit tests are in each package's `test/`
 
 ```bash
 npm run test
 ```
 
-Code coverage can be viewed by opening `coverage/index.html` in the browser
+Code coverage can be viewed by opening a package's `coverage/index.html` in the browser
 
 #### Formatting
 

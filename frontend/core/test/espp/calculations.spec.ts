@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
-import { ESPPDispositionName } from '@/domain/espp/espp-disposition-name';
-import { ESPPTaxOutcome } from '@/domain/espp/espp-tax-outcome';
 import {
-    loadESPPPurchasesTaxes,
-    updateMarketDependentValues,
+    ESPPDispositionName,
+    ESPPTaxOutcome,
     clearMarketDependentValues,
     createESPPSaleTaxes,
-} from '@/utils/espp-calculations';
-import type { ESPPDispositions, ESPPPurchaseTaxes } from '@/utils/espp-calculations';
+    loadESPPPurchasesTaxes,
+    updateMarketDependentValues,
+} from '../../src/index.ts';
+import type { ESPPDispositions, ESPPPurchaseTaxes } from '../../src/index.ts';
 
 const MOCK_ESPP_PURCHASES = [
     {

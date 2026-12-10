@@ -1,17 +1,18 @@
-import { ESPPDispositionName } from '@/domain/espp/espp-disposition-name';
-import { ESPPTaxOutcome } from '@/domain/espp/espp-tax-outcome';
-import { type TableRowUIState } from '@/domain/ui/table-row-state';
-import { sortArrayOfObjectsByKey } from '@/utils/array';
-import { formatDateYYYYMMDD } from '@/utils/date';
 import {
     type ESPPDisposition,
+    ESPPDispositionName,
     type ESPPDispositions,
     type ESPPPurchaseGains,
     type ESPPPurchaseTaxes,
     type ESPPSaleGains,
     type ESPPSaleTaxes,
     type ESPPTaxes,
-} from '@/utils/espp-calculations';
+    ESPPTaxOutcome,
+} from '@fife/core';
+
+import { type TableRowUIState } from '@/domain/ui/table-row-state';
+import { sortArrayOfObjectsByKey } from '@/utils/array';
+import { formatDateYYYYMMDD } from '@/utils/date';
 import { formatUSD, round } from '@/utils/number';
 
 interface ESPPDetailsUI {

@@ -1,0 +1,14 @@
+{
+    "extends": "@tsconfig/strictest/tsconfig.json",
+    "include": ["src", "test"],
+    "compilerOptions": {
+        "target": "es2024",
+        "lib": ["es2024"],
+        "module": "nodenext",
+        "types": [],
+        "noEmit": true,
+        "erasableSyntaxOnly": true,
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true
+    }
+}

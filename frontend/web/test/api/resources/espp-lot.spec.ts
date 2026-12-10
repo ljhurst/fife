@@ -1,8 +1,8 @@
+import type { ESPPPurchaseRaw } from '@fife/core';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { API_HOST } from '@/api/constants';
 import { create, remove, get } from '@/api/resources/espp-lot';
-import type { ESPPPurchaseRaw } from '@/domain/espp/espp-purchase-raw';
 
 describe('espp-lot', () => {
     const mockUserId = 'user-123';
