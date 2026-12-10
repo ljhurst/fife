@@ -1,14 +1,12 @@
-/// <reference types="vitest/config" />
-import { getViteConfig } from 'astro/config';
+import { defineConfig } from 'vitest/config';
 
-export default getViteConfig({
+export default defineConfig({
     test: {
-        environment: 'jsdom',
+        projects: ['web', 'core'],
         coverage: {
             provider: 'v8',
             reporter: ['html'],
-            include: ['src/**/*.{ts,js}'],
-            exclude: ['node_modules', 'dist', 'tests'],
+            include: ['web/src/**/*.{ts,js}', 'core/src/**/*.ts'],
         },
     },
 });

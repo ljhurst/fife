@@ -1,29 +1,29 @@
 # Astro
 
 # build output
-frontend/dist/
+frontend/**/dist/
 
 # generated types
-frontend/.astro/
+frontend/**/.astro/
 
 # dependencies
-frontend/node_modules/
+frontend/**/node_modules/
 
 # logs
-frontend/npm-debug.log*
-frontend/yarn-debug.log*
-frontend/yarn-error.log*
-frontend/pnpm-debug.log*
+frontend/**/npm-debug.log*
+frontend/**/yarn-debug.log*
+frontend/**/yarn-error.log*
+frontend/**/pnpm-debug.log*
 
 # environment variables
-.frontend/env
-frontend/.env.production
+frontend/**/.env
+frontend/**/.env.production
 
 # macOS-specific files
 .DS_Store
 
 # test coverage
-frontend/coverage/
+frontend/**/coverage/
 
 
 # Go
