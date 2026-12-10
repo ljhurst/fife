@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatDateYYYYMMDD, firstDayOfNextYearFromDate, weeksBewteenDates } from '@/utils/date';
+import { formatDateYYYYMMDD } from '@/utils/date';
 
 describe('date', () => {
     describe('formatDateYYYYMMDD', () => {
@@ -8,23 +8,6 @@ describe('date', () => {
             const date = new Date('2023-03-31T00:00:00Z');
             const formattedDate = formatDateYYYYMMDD(date);
             expect(formattedDate).toBe('2023-03-31');
-        });
-    });
-
-    describe('firstDayOfNextYearFromDate', () => {
-        test('should return the first day of the next year', () => {
-            const date = new Date('2023-03-31T00:00:00Z');
-            const nextYearFirstDay = new Date('2024-01-01T00:00:00Z');
-            expect(firstDayOfNextYearFromDate(date)).toEqual(nextYearFirstDay);
-        });
-    });
-
-    describe('weeksBewteenDates', () => {
-        test('should return the number of weeks between two dates', () => {
-            const date1 = new Date('2023-03-31T00:00:00Z');
-            const date2 = new Date('2024-03-31T00:00:00Z');
-            const weeks = weeksBewteenDates(date1, date2);
-            expect(weeks).toBeCloseTo(52.3, 0.1);
         });
     });
 });

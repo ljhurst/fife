@@ -1,14 +1,14 @@
-import { get } from '@/api/resources/user';
-import type { Maximize401kInput } from '@/domain/401k/maximize-401k-input';
-import type { XData } from '@/domain/components/x-data';
 import {
-    isMaximize401kInputsReady,
-    calculate401kContributionPercent,
-    calculate401kBreakdown,
+    calculateMaximize401k,
     type Maximize401kBreakdown,
-} from '@/utils/401k-calculations';
+    type Maximize401kInput,
+} from '@fife/core';
+
+import { get } from '@/api/resources/user';
+import type { XData } from '@/domain/components/x-data';
 import { register } from '@/utils/alpine-components';
 import { getCurrentUser } from '@/utils/auth';
+import { hasAllValues } from '@/utils/form';
 import { formatUSD } from '@/utils/number';
 
 interface BreakdownItem {
@@ -68,7 +68,7 @@ function maximize401kXData(): Maximize401kXData {
             showMaximize401k(this: Maximize401kXData): boolean {
                 const input = parseInputs(this.data);
 
-                return isMaximize401kInputsReady(input);
+                return hasAllValues(input);
             },
             on401kDetailsInput(this: Maximize401kXData): void {
                 console.log('Annual Salary:', this.data.annualSalary);
@@ -78,7 +78,7 @@ function maximize401kXData(): Maximize401kXData {
 
                 const input = parseInputs(this.data);
 
-                if (!isMaximize401kInputsReady(input)) {
+                if (!hasAllValues(input)) {
                     this.data.ceilContributionPercent = null;
                     this.data.breakdownDetails = null;
                     this.data.breakdownItems = [];
@@ -86,10 +86,8 @@ function maximize401kXData(): Maximize401kXData {
                     return;
                 }
 
-                const contributionPercent = calculate401kContributionPercent(input);
-                this.data.ceilContributionPercent = Math.ceil(contributionPercent);
-
-                const breakdown = calculate401kBreakdown(input);
+                const breakdown = calculateMaximize401k(input);
+                this.data.ceilContributionPercent = breakdown.ceiledPercentage;
                 this.data.breakdownDetails = breakdown;
                 this.data.breakdownItems = [
                     {
@@ -134,7 +132,7 @@ function parseInputs(
         annualSalary: parseFloat(inputs.annualSalary as string),
         annualContributionLimit: parseInt(inputs.annualContributionLimit as string),
         contributionsSoFar: parseFloat(inputs.contributionsSoFar as string),
-        paychecksPerYear: inputs.paychecksPerYear as number,
+        paychecksPerYear: parseInt(String(inputs.paychecksPerYear)),
         paychecksRemaining: parseInt(inputs.paychecksRemaining as string),
     };
 }
