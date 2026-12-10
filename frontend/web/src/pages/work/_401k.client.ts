@@ -8,6 +8,7 @@ import { get } from '@/api/resources/user';
 import type { XData } from '@/domain/components/x-data';
 import { register } from '@/utils/alpine-components';
 import { getCurrentUser } from '@/utils/auth';
+import { hasAllValues } from '@/utils/form';
 import { formatUSD } from '@/utils/number';
 
 interface BreakdownItem {
@@ -67,7 +68,7 @@ function maximize401kXData(): Maximize401kXData {
             showMaximize401k(this: Maximize401kXData): boolean {
                 const input = parseInputs(this.data);
 
-                return isInputReady(input);
+                return hasAllValues(input);
             },
             on401kDetailsInput(this: Maximize401kXData): void {
                 console.log('Annual Salary:', this.data.annualSalary);
@@ -77,7 +78,7 @@ function maximize401kXData(): Maximize401kXData {
 
                 const input = parseInputs(this.data);
 
-                if (!isInputReady(input)) {
+                if (!hasAllValues(input)) {
                     this.data.ceilContributionPercent = null;
                     this.data.breakdownDetails = null;
                     this.data.breakdownItems = [];
@@ -134,8 +135,4 @@ function parseInputs(
         paychecksPerYear: parseInt(String(inputs.paychecksPerYear)),
         paychecksRemaining: parseInt(inputs.paychecksRemaining as string),
     };
-}
-
-function isInputReady(input: Maximize401kInput): boolean {
-    return Object.values(input).every((value) => !Number.isNaN(value));
 }

@@ -4,6 +4,7 @@ import { get } from '@/api/resources/user';
 import type { XData } from '@/domain/components/x-data';
 import { register } from '@/utils/alpine-components';
 import { getCurrentUser } from '@/utils/auth';
+import { hasAllValues } from '@/utils/form';
 
 type PaychecksRemainingXData = XData<
     {
@@ -42,13 +43,13 @@ function paychecksRemainingXData(): PaychecksRemainingXData {
             showPaychecksRemaining(this: PaychecksRemainingXData): boolean {
                 const input = parsePaycheckRemainingInputs(this.data);
 
-                return isInputReady(input);
+                return hasAllValues(input);
             },
             onPaychecksRemainingInput(this: PaychecksRemainingXData): void {
                 const inputs = parsePaycheckRemainingInputs(this.data);
                 console.log('Inputs:', inputs);
 
-                if (!isInputReady(inputs)) {
+                if (!hasAllValues(inputs)) {
                     this.data.paychecksRemaining = null;
                     return;
                 }
@@ -65,12 +66,9 @@ function parsePaycheckRemainingInputs(
     data: Record<string, string | number | null>,
 ): PaychecksRemainingInput {
     return {
-        paychecksPerYear: parseInt(data.paychecksPerYear as string),
+        // Zero paychecks a year is as good as empty.
+        paychecksPerYear: parseInt(data.paychecksPerYear as string) || NaN,
         // An empty field must stay invalid; `new Date(null)` would be a real date.
         nextPaycheckDate: new Date((data.nextPaycheckDate as string | null) ?? ''),
     };
-}
-
-function isInputReady(input: PaychecksRemainingInput): boolean {
-    return Boolean(input.paychecksPerYear) && !Number.isNaN(input.nextPaycheckDate.getTime());
 }
