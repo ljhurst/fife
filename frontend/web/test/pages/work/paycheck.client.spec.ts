@@ -19,7 +19,7 @@ beforeAll(async () => {
 describe('paychecksRemainingXData', () => {
     test.each([null, ''])('should show nothing when the date is %j', (nextPaycheckDate) => {
         const component = components.get('paychecksRemainingXData')!();
-        Object.assign(component.data, { paychecksPerYear: '26', nextPaycheckDate });
+        Object.assign(component.data, { paySchedule: 'biweekly', nextPaycheckDate });
 
         component.methods.onPaychecksRemainingInput.bind(component)();
 
@@ -27,9 +27,9 @@ describe('paychecksRemainingXData', () => {
         expect(component.data.paychecksRemaining).toBeNull();
     });
 
-    test('should show nothing for an unsupported pay frequency', () => {
+    test('should show nothing for a missing pay schedule', () => {
         const component = components.get('paychecksRemainingXData')!();
-        Object.assign(component.data, { paychecksPerYear: '13', nextPaycheckDate: '2025-04-18' });
+        Object.assign(component.data, { paySchedule: '', nextPaycheckDate: '2025-04-18' });
 
         component.methods.onPaychecksRemainingInput.bind(component)();
 
@@ -38,7 +38,7 @@ describe('paychecksRemainingXData', () => {
 
     test('should count the paychecks left from a date', () => {
         const component = components.get('paychecksRemainingXData')!();
-        Object.assign(component.data, { paychecksPerYear: '26', nextPaycheckDate: '2025-04-18' });
+        Object.assign(component.data, { paySchedule: 'biweekly', nextPaycheckDate: '2025-04-18' });
 
         component.methods.onPaychecksRemainingInput.bind(component)();
 

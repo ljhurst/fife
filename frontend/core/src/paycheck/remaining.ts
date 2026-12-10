@@ -1,34 +1,27 @@
-const PAY_FREQUENCIES = [52, 26, 24, 12] as const;
+import { PaySchedule } from '#/paycheck/schedule.ts';
+
 const MILLISECONDS_PER_DAY = 1000 * 60 * 60 * 24;
 
-type PayFrequency = (typeof PAY_FREQUENCIES)[number];
-
 interface PaychecksRemainingInput {
-    paychecksPerYear: PayFrequency;
+    paySchedule: PaySchedule;
     nextPaycheckDate: Date;
 }
 
-const COUNTERS: Record<PayFrequency, (nextPaycheckDate: Date) => number> = {
-    52: (date) => _countEveryNDays(date, 7),
-    26: (date) => _countEveryNDays(date, 14),
-    24: _countTwiceMonthly,
-    12: _countMonthsLeft,
+const COUNTERS: Record<PaySchedule, (nextPaycheckDate: Date) => number> = {
+    [PaySchedule.WEEKLY]: (date) => _countEveryNDays(date, 7),
+    [PaySchedule.BIWEEKLY]: (date) => _countEveryNDays(date, 14),
+    [PaySchedule.SEMIMONTHLY_15_LAST]: _count15thAndLast,
+    [PaySchedule.SEMIMONTHLY_1_15]: _count1stAnd15th,
+    [PaySchedule.MONTHLY]: _countMonthsLeft,
 };
 
-/**
- * Counts the pay dates left in the year, including the next one. Twice-monthly pay is
- * assumed to fall on the 15th and the last day of the month.
- */
+/** Counts the pay dates left in the year, including the next one. */
 function calculatePaychecksRemaining(input: PaychecksRemainingInput): number {
-    return COUNTERS[input.paychecksPerYear](input.nextPaycheckDate);
+    return COUNTERS[input.paySchedule](input.nextPaycheckDate);
 }
 
-function isPayFrequency(value: number): value is PayFrequency {
-    return (PAY_FREQUENCIES as readonly number[]).includes(value);
-}
-
-export { calculatePaychecksRemaining, isPayFrequency };
-export type { PayFrequency, PaychecksRemainingInput };
+export { calculatePaychecksRemaining };
+export type { PaychecksRemainingInput };
 
 function _countEveryNDays(nextPaycheckDate: Date, days: number): number {
     const lastDayOfYear = Date.UTC(nextPaycheckDate.getUTCFullYear(), 11, 31);
@@ -37,10 +30,24 @@ function _countEveryNDays(nextPaycheckDate: Date, days: number): number {
     return Math.floor(daysLeft / days) + 1;
 }
 
-function _countTwiceMonthly(nextPaycheckDate: Date): number {
+function _count15thAndLast(nextPaycheckDate: Date): number {
     const leftThisMonth = nextPaycheckDate.getUTCDate() <= 15 ? 2 : 1;
 
-    return (_countMonthsLeft(nextPaycheckDate) - 1) * 2 + leftThisMonth;
+    return _countTwiceMonthly(nextPaycheckDate, leftThisMonth);
+}
+
+function _count1stAnd15th(nextPaycheckDate: Date): number {
+    const day = nextPaycheckDate.getUTCDate();
+    // After the 15th, the next paycheck is the following month's 1st, paid early.
+    const leftThisMonth = day === 1 ? 2 : day <= 15 ? 1 : 0;
+
+    return _countTwiceMonthly(nextPaycheckDate, leftThisMonth);
+}
+
+function _countTwiceMonthly(nextPaycheckDate: Date, leftThisMonth: number): number {
+    const laterMonths = _countMonthsLeft(nextPaycheckDate) - 1;
+
+    return Math.max(1, laterMonths * 2 + leftThisMonth);
 }
 
 function _countMonthsLeft(nextPaycheckDate: Date): number {

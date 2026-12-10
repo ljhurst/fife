@@ -1,5 +1,6 @@
 import {
     calculateMaximize401k,
+    isPaySchedule,
     type Maximize401kBreakdown,
     type Maximize401kInput,
 } from '@fife/core';
@@ -16,12 +17,14 @@ interface BreakdownItem {
     value: string;
 }
 
+type Parsed401kInput = Omit<Maximize401kInput, 'paySchedule'> & { paySchedule: string };
+
 type Maximize401kXData = XData<
     {
         annualSalary: string | null;
         annualContributionLimit: string | null;
         contributionsSoFar: string | null;
-        paychecksPerYear: number | null;
+        paySchedule: string;
         paychecksRemaining: string | null;
         ceilContributionPercent: number | null;
         isDetailsOpen: boolean;
@@ -43,7 +46,7 @@ function maximize401kXData(): Maximize401kXData {
             annualSalary: null,
             annualContributionLimit: null,
             contributionsSoFar: null,
-            paychecksPerYear: null,
+            paySchedule: '',
             paychecksRemaining: null,
             ceilContributionPercent: null,
             isDetailsOpen: false,
@@ -63,12 +66,12 @@ function maximize401kXData(): Maximize401kXData {
                 const userSettings = await get(user.id);
 
                 this.data.annualSalary = userSettings.settings.finance.annualSalary.toString();
-                this.data.paychecksPerYear = userSettings.settings.finance.paychecksPerYear;
+                this.data.paySchedule = userSettings.settings.finance.paySchedule ?? '';
             },
             showMaximize401k(this: Maximize401kXData): boolean {
                 const input = parseInputs(this.data);
 
-                return hasAllValues(input);
+                return isInputReady(input);
             },
             on401kDetailsInput(this: Maximize401kXData): void {
                 console.log('Annual Salary:', this.data.annualSalary);
@@ -78,7 +81,7 @@ function maximize401kXData(): Maximize401kXData {
 
                 const input = parseInputs(this.data);
 
-                if (!hasAllValues(input)) {
+                if (!isInputReady(input)) {
                     this.data.ceilContributionPercent = null;
                     this.data.breakdownDetails = null;
                     this.data.breakdownItems = [];
@@ -124,15 +127,19 @@ function parseInputs(
         | 'annualSalary'
         | 'annualContributionLimit'
         | 'contributionsSoFar'
-        | 'paychecksPerYear'
+        | 'paySchedule'
         | 'paychecksRemaining'
     >,
-): Maximize401kInput {
+): Parsed401kInput {
     return {
         annualSalary: parseFloat(inputs.annualSalary as string),
         annualContributionLimit: parseInt(inputs.annualContributionLimit as string),
         contributionsSoFar: parseFloat(inputs.contributionsSoFar as string),
-        paychecksPerYear: parseInt(String(inputs.paychecksPerYear)),
+        paySchedule: inputs.paySchedule,
         paychecksRemaining: parseInt(inputs.paychecksRemaining as string),
     };
+}
+
+function isInputReady(input: Parsed401kInput): input is Maximize401kInput {
+    return hasAllValues(input) && isPaySchedule(input.paySchedule);
 }

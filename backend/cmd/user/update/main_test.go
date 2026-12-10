@@ -34,13 +34,13 @@ func TestHandler(t *testing.T) {
 	}{
 		{
 			name:    "Success",
-			request: requestWithSub("user123", `{"finance":{"annualSalary":120000,"paychecksPerYear":24}}`),
+			request: requestWithSub("user123", `{"finance":{"annualSalary":120000,"paySchedule":"semimonthly-15-last"}}`),
 			mockUser: &models.User{
 				UserID: "user123",
 				Settings: models.UserSettings{
 					Finance: models.UserFinanceSettings{
-						AnnualSalary:     120000,
-						PaychecksPerYear: 24,
+						AnnualSalary: 120000,
+						PaySchedule:  "semimonthly-15-last",
 					},
 				},
 				CreatedAt: "2023-01-01T00:00:00Z",
@@ -48,11 +48,11 @@ func TestHandler(t *testing.T) {
 			},
 			mockError:          nil,
 			expectedStatusCode: 200,
-			expectedBody:       `{"userId":"user123","settings":{"finance":{"annualSalary":120000,"paychecksPerYear":24}},"createdAt":"2023-01-01T00:00:00Z","updatedAt":"2023-01-02T00:00:00Z"}`,
+			expectedBody:       `{"userId":"user123","settings":{"finance":{"annualSalary":120000,"paySchedule":"semimonthly-15-last"}},"createdAt":"2023-01-01T00:00:00Z","updatedAt":"2023-01-02T00:00:00Z"}`,
 		},
 		{
 			name:               "Missing Subject",
-			request:            requestWithSub("", `{"finance":{"annualSalary":120000,"paychecksPerYear":24}}`),
+			request:            requestWithSub("", `{"finance":{"annualSalary":120000,"paySchedule":"semimonthly-15-last"}}`),
 			mockUser:           nil,
 			mockError:          nil,
 			expectedStatusCode: 401,
@@ -67,8 +67,16 @@ func TestHandler(t *testing.T) {
 			expectedBody:       `{"error":"Invalid request body"}`,
 		},
 		{
+			name:               "Unknown Pay Schedule",
+			request:            requestWithSub("user123", `{"finance":{"annualSalary":120000,"paySchedule":"fortnightly"}}`),
+			mockUser:           nil,
+			mockError:          nil,
+			expectedStatusCode: 400,
+			expectedBody:       `{"error":"Invalid request body"}`,
+		},
+		{
 			name:               "Database Error",
-			request:            requestWithSub("user123", `{"finance":{"annualSalary":120000,"paychecksPerYear":24}}`),
+			request:            requestWithSub("user123", `{"finance":{"annualSalary":120000,"paySchedule":"semimonthly-15-last"}}`),
 			mockUser:           nil,
 			mockError:          errors.New("database error"),
 			expectedStatusCode: 500,

@@ -1,3 +1,5 @@
+import { isPaySchedule } from '@fife/core';
+
 import { get, update } from '@/api/resources/user';
 import type { XData } from '@/domain/components/x-data';
 import type { Settings } from '@/domain/user/user-settings';
@@ -7,7 +9,7 @@ import { getCurrentUser } from '@/utils/auth';
 type SettingsXData = XData<
     {
         annualSalary: string | null;
-        paychecksPerYear: string | null;
+        paySchedule: string;
         isSaving: boolean;
         saveError: string | null;
     },
@@ -22,7 +24,7 @@ function settingsXData(): SettingsXData {
     return {
         data: {
             annualSalary: null,
-            paychecksPerYear: null,
+            paySchedule: '',
             isSaving: false,
             saveError: null,
         },
@@ -39,14 +41,17 @@ function settingsXData(): SettingsXData {
                     const userSettings = await get(user.id);
 
                     this.data.annualSalary = userSettings.settings.finance.annualSalary.toString();
-                    this.data.paychecksPerYear =
-                        userSettings.settings.finance.paychecksPerYear.toString();
+                    this.data.paySchedule = userSettings.settings.finance.paySchedule ?? '';
                 } catch (error) {
                     console.log('Error fetching user settings:', error);
                 }
             },
             isSaveDisabled(this: SettingsXData): boolean {
-                return !this.data.annualSalary || !this.data.paychecksPerYear || this.data.isSaving;
+                return (
+                    !this.data.annualSalary ||
+                    !isPaySchedule(this.data.paySchedule) ||
+                    this.data.isSaving
+                );
             },
             async saveSettings(this: SettingsXData): Promise<void> {
                 const user = await getCurrentUser();
@@ -57,10 +62,16 @@ function settingsXData(): SettingsXData {
                     return;
                 }
 
+                const { paySchedule } = this.data;
+
+                if (!isPaySchedule(paySchedule)) {
+                    return;
+                }
+
                 const newSettings: Settings = {
                     finance: {
                         annualSalary: parseFloat(this.data.annualSalary as string),
-                        paychecksPerYear: parseInt(this.data.paychecksPerYear as string),
+                        paySchedule,
                     },
                 };
 

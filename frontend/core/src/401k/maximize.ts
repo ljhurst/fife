@@ -1,8 +1,10 @@
+import { PAYCHECKS_PER_YEAR, type PaySchedule } from '#/paycheck/schedule.ts';
+
 interface Maximize401kInput {
     annualSalary: number;
     annualContributionLimit: number;
     contributionsSoFar: number;
-    paychecksPerYear: number;
+    paySchedule: PaySchedule;
     paychecksRemaining: number;
 }
 
@@ -20,13 +22,13 @@ function calculateMaximize401k(input: Maximize401kInput): Maximize401kBreakdown 
         annualSalary,
         annualContributionLimit,
         contributionsSoFar,
-        paychecksPerYear,
+        paySchedule,
         paychecksRemaining,
     } = input;
 
     const remainingContribution = annualContributionLimit - contributionsSoFar;
     const contributionPerPaycheck = remainingContribution / paychecksRemaining;
-    const salaryPerPaycheck = annualSalary / paychecksPerYear;
+    const salaryPerPaycheck = annualSalary / PAYCHECKS_PER_YEAR[paySchedule];
     const rawPercentage = (contributionPerPaycheck / salaryPerPaycheck) * 100;
     const ceiledPercentage = Math.ceil(rawPercentage);
     const totalWithCeiledPercent =

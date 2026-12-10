@@ -1,5 +1,7 @@
 ---
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+import SelectInput from '@/components/molecules/SelectInput/SelectInput.astro';
+import { PAY_SCHEDULE_OPTIONS } from '@/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
@@ -31,11 +33,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                             onInput="methods.onSettingsInput"
                         />
 
-                        <NumberInput
-                            label="Paychecks Per Year"
-                            addOnIcon="fa-hashtag"
-                            xModel="data.paychecksPerYear"
-                            onInput="methods.onSettingsInput"
+                        <SelectInput
+                            label="Pay Schedule"
+                            addOnIcon="fa-calendar-days"
+                            options={PAY_SCHEDULE_OPTIONS}
+                            xModel="data.paySchedule"
                         />
 
                         <div class="field is-horizontal">

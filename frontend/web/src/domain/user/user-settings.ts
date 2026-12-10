@@ -1,6 +1,8 @@
+import type { PaySchedule } from '@fife/core';
+
 interface FinanceSettings {
     annualSalary: number;
-    paychecksPerYear: number;
+    paySchedule: PaySchedule;
 }
 
 interface Settings {
