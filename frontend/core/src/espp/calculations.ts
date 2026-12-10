@@ -1,8 +1,8 @@
-import { ESPPDispositionName } from './disposition-name.ts';
-import { type ESPPPurchase, type ESPPSale } from './purchase.ts';
-import { type ESPPPurchaseRaw } from './record.ts';
-import { ESPPTaxOutcome } from './tax-outcome.ts';
-import { INFINITE_DATE, addYears, latestDate } from '../dates.ts';
+import { INFINITE_DATE, addYears, latestDate } from '#/dates.ts';
+import { ESPPDispositionName } from '#/espp/disposition-name.ts';
+import { type ESPPPurchase, type ESPPSale } from '#/espp/purchase.ts';
+import { type ESPPPurchaseRaw } from '#/espp/record.ts';
+import { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';
 
 const ESPP_DISCOUNT = 0.15;
 const ORDINARY_INCOME_TAX_RATE = 0.24;

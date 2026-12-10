@@ -4,6 +4,9 @@
     "private": true,
     "type": "module",
     "exports": "./src/index.ts",
+    "imports": {
+        "#/*": "./src/*"
+    },
     "scripts": {
         "check": "tsc --noEmit",
         "test": "vitest --run --coverage"
@@ -11,7 +14,7 @@
     "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",
         "@vitest/coverage-v8": "^5.1.2",
-        "typescript": "~5.8.3",
+        "typescript": "~6.0.3",
         "vitest": "^5.1.2"
     }
 }

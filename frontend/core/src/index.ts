@@ -6,7 +6,7 @@ export {
     createESPPSaleTaxes,
     loadESPPPurchasesTaxes,
     updateMarketDependentValues,
-} from './espp/calculations.ts';
+} from '#/espp/calculations.ts';
 export type {
     ESPPDisposition,
     ESPPDispositions,
@@ -15,8 +15,8 @@ export type {
     ESPPSaleGains,
     ESPPSaleTaxes,
     ESPPTaxes,
-} from './espp/calculations.ts';
-export { ESPPDispositionName } from './espp/disposition-name.ts';
-export type { ESPPPurchase, ESPPSale } from './espp/purchase.ts';
-export type { ESPPPurchaseInput, ESPPPurchaseRaw } from './espp/record.ts';
-export { ESPPTaxOutcome } from './espp/tax-outcome.ts';
+} from '#/espp/calculations.ts';
+export { ESPPDispositionName } from '#/espp/disposition-name.ts';
+export type { ESPPPurchase, ESPPSale } from '#/espp/purchase.ts';
+export type { ESPPPurchaseInput, ESPPPurchaseRaw } from '#/espp/record.ts';
+export { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';

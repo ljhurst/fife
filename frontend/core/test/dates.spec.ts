@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { addYears, latestDate } from '../src/dates.ts';
+import { addYears, latestDate } from '#/dates.ts';
 
 describe('dates', () => {
     describe('latestDate', () => {

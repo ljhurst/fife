@@ -7,8 +7,8 @@ import {
     createESPPSaleTaxes,
     loadESPPPurchasesTaxes,
     updateMarketDependentValues,
-} from '../../src/index.ts';
-import type { ESPPDispositions, ESPPPurchaseTaxes } from '../../src/index.ts';
+} from '#/index.ts';
+import type { ESPPDispositions, ESPPPurchaseTaxes } from '#/index.ts';
 
 const MOCK_ESPP_PURCHASES = [
     {
