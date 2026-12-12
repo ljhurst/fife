@@ -1,0 +1,258 @@
+---
+import CellDetails from '@/components/molecules/CellDetails/CellDetails.astro';
+import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+---
+
+<div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center mb-4">
+    <NumberInput
+        label="NKE Market Price"
+        addOnIcon="fa-dollar-sign"
+        xModel="data.nkeMarketPrice"
+        onInput="methods.onMarketPriceInput"
+    />
+
+    <button class="button is-primary" x-cloak x-show="data.user" @click="methods.openNewLotModal">
+        <span class="icon">
+            <i class="fas fa-plus"></i>
+        </span>
+        <span>Add ESPP Lot</span>
+    </button>
+</div>
+
+<div class="table-container">
+    <table class="table is-hoverable">
+        <thead>
+            <tr>
+                <th>Grant Date</th>
+                <th>Purchase Date</th>
+                <th>Offer Start Price</th>
+                <th>Offer End Price</th>
+                <th>Purchase Price</th>
+                <th>Shares</th>
+                <th>Total Gain/Loss</th>
+                <th>Disqualifying Disposition w/ STCG Taxes</th>
+                <th>Disqualifying Disposition w/ LTCG Taxes</th>
+                <th>Qualifying Disposition</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <template x-if="data.isLoadingESPPLots">
+                <tr>
+                    <td colspan="10">
+                        <progress class="progress is-primary"> Loading... </progress>
+                    </td>
+                </tr>
+            </template>
+            <template
+                x-if="
+                    !data.isLoadingESPPLots
+                    && data.displayPurchases.length === 0
+                "
+            >
+                <tr>
+                    <td colspan="10">
+                        <div class="has-text-centered">No ESPP purchases found.</div>
+                    </td>
+                </tr>
+            </template>
+            <template
+                x-if="
+                    !data.isLoadingESPPLots
+                    && data.displayPurchases.length !== 0
+                "
+            >
+                <template x-for="(purchase, index) in data.displayPurchases" :key="purchase.id">
+                    <tr>
+                        <td x-text="purchase.grantDate"></td>
+                        <td x-text="purchase.purchaseDate"></td>
+                        <td class="has-text-right" x-text="purchase.offerStartPrice"></td>
+                        <td class="has-text-right" x-text="purchase.offerEndPrice"></td>
+                        <td class="has-text-right" x-text="purchase.purchasePrice"></td>
+                        <td class="has-text-right" x-text="purchase.shares"></td>
+                        <td class="has-text-right">
+                            <span x-text="purchase.gains.total"></span>
+                            <div
+                                x-show="
+                                    purchase.uiState.isDetailsOpen
+                                    && purchase.gains.total
+                                "
+                            >
+                                <CellDetails
+                                    lineItemsXFor="purchase.gains.details"
+                                    totalXText="purchase.gains.total"
+                                />
+                            </div>
+                        </td>
+                        <td
+                            class="has-text-right"
+                            :class="
+                        data.outcomeClasses[
+                            purchase.dispositions?.disqualifyingSTCG.outcome
+                        ]
+                    "
+                        >
+                            <span
+                                x-text="
+                        purchase.dispositions?.disqualifyingSTCG.taxes.total
+                                "
+                            ></span>
+                            {/* eslint-disable max-len */}
+                            <div
+                                x-show="
+                                    purchase.uiState.isDetailsOpen
+                                    && purchase.dispositions?.disqualifyingSTCG.taxes.total
+                                "
+                            >
+                                <CellDetails
+                                    lineItemsXFor="purchase.dispositions?.disqualifyingSTCG.taxes.details"
+                                    totalXText="purchase.dispositions?.disqualifyingSTCG.taxes.total"
+                                    carryforwardXText="purchase.dispositions?.disqualifyingSTCG.taxes.lossCarryforward"
+                                />
+                            </div>
+                            {/* eslint-enable max-len */}
+                        </td>
+                        <td
+                            class="has-text-right"
+                            :class="
+                        data.outcomeClasses[
+                            purchase.dispositions?.disqualifyingLTCG.outcome
+                        ]
+                    "
+                        >
+                            <span
+                                x-text="
+                        purchase.dispositions?.disqualifyingLTCG.taxes.total
+                                "
+                            ></span>
+                            {/* eslint-disable max-len */}
+                            <div
+                                x-show="
+                                    purchase.uiState.isDetailsOpen
+                                    && purchase.dispositions?.disqualifyingLTCG.taxes.total
+                                "
+                            >
+                                <CellDetails
+                                    lineItemsXFor="purchase.dispositions?.disqualifyingLTCG.taxes.details"
+                                    totalXText="purchase.dispositions?.disqualifyingLTCG.taxes.total"
+                                    carryforwardXText="purchase.dispositions?.disqualifyingLTCG.taxes.lossCarryforward"
+                                />
+                            </div>
+                            {/* eslint-enable max-len */}
+                        </td>
+                        <td
+                            class="has-text-right"
+                            :class="
+                            data.outcomeClasses[
+                                purchase.dispositions?.qualifying.outcome
+                            ]
+                        "
+                        >
+                            <span
+                                x-text="
+                            purchase.dispositions?.qualifying.taxes.total
+                                "
+                            ></span>
+                            {/* eslint-disable max-len */}
+                            <div
+                                x-show="
+                                    purchase.uiState.isDetailsOpen
+                                    && purchase.dispositions?.qualifying.taxes.total
+                                "
+                            >
+                                <CellDetails
+                                    lineItemsXFor="purchase.dispositions?.qualifying.taxes.details"
+                                    totalXText="purchase.dispositions?.qualifying.taxes.total"
+                                    carryforwardXText="purchase.dispositions?.qualifying.taxes.lossCarryforward"
+                                />
+                            </div>
+                            {/* eslint-enable max-len */}
+                        </td>
+                        <td class="has-text-centered is-vcentered">
+                            <div
+                                class="dropdown is-right"
+                                :class="
+                                    {
+                                        'is-up':
+                                            methods.isLastElement(
+                                                data.displayPurchases,
+                                                index
+                                            ),
+                                        'is-active':
+                                            purchase.uiState.isActionsOpen
+                                    }
+                                "
+                                @click.outside="methods.closeActions"
+                            >
+                                <div class="dropdown-trigger">
+                                    <button
+                                        class="button is-small"
+                                        :class="
+                                            {
+                                                'is-loading':
+                                                purchase.uiState.isDeleting
+                                            }
+                                        "
+                                        aria-haspopup="true"
+                                        aria-controls="dropdown-menu"
+                                        @click.stop="
+                                            methods.toggleActions
+                                        "
+                                        :data-purchase-id="purchase.id"
+                                    >
+                                        <span class="icon is-small">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </span>
+                                    </button>
+                                </div>
+                                <div class="dropdown-menu" role="menu">
+                                    <div class="dropdown-content">
+                                        <a
+                                            class="has-text-info
+                                                dropdown-item"
+                                            @click.stop="
+                                                methods.toggleDetails
+                                            "
+                                            :data-purchase-id="
+                                                    purchase.id
+                                                "
+                                        >
+                                            <span
+                                                class="icon
+                                                        is-small mr-1"
+                                            >
+                                                <i
+                                                    class="fas
+                                                        fa-info-circle"
+                                                ></i>
+                                            </span>
+                                            Details
+                                        </a>
+                                        <a
+                                            class="dropdown-item
+                                                has-text-danger"
+                                            @click.stop="
+                                                methods.deleteLot
+                                            "
+                                            :data-purchase-id="
+                                                    purchase.id
+                                                "
+                                        >
+                                            <span
+                                                class="icon
+                                                        is-small mr-1"
+                                            >
+                                                <i class="fas fa-trash"></i>
+                                            </span>
+                                            Delete
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+            </template>
+        </tbody>
+    </table>
+</div>

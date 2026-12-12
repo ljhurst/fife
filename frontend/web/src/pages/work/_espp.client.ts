@@ -29,6 +29,7 @@ import type { XData } from '@/ui/x-data';
 type PurchaseTableXData = XData<
     {
         user: CurrentUser | null;
+        activeTab: 'lots' | 'sales';
         nkeMarketPrice: string;
         lots: ESPPLot[];
         displayPurchases: ESPPPurchaseTaxesUI[];
@@ -66,6 +67,7 @@ function purchaseTableXData(): PurchaseTableXData {
     return {
         data: {
             user: null,
+            activeTab: 'lots',
             nkeMarketPrice: '',
             lots: [],
             displayPurchases: [],
