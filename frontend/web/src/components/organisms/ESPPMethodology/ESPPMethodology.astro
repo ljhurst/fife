@@ -19,6 +19,10 @@ const lossLimit = `$${CAPITAL_LOSS_INCOME_OFFSET_LIMIT.toLocaleString('en-US')}`
                     formatPercent(LONG_TERM_CAPITAL_GAINS_TAX_RATE)
                 } long-term capital gains. State and local tax aren't included.
             </li>
+            <li>
+                Colours compare the three by total tax: green is lowest, then yellow, then red.
+                Equal totals share a colour.
+            </li>
             <li>Losses assume you have no other capital gains.</li>
             <li>
                 Up to {lossLimit} of loss a year reduces ordinary income; the rest carries forward.

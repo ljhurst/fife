@@ -1,9 +1,9 @@
 import { INFINITE_DATE, addYears, latestDate } from '#/dates.ts';
 import { ESPPDispositionName } from '#/espp/disposition-name.ts';
 import { type ESPPLot, type ESPPSale } from '#/espp/lot.ts';
+import { type ESPPPlanTerms } from '#/espp/plan.ts';
 import { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';
 
-const ESPP_DISCOUNT = 0.15;
 const ORDINARY_INCOME_TAX_RATE = 0.24;
 const LONG_TERM_CAPITAL_GAINS_TAX_RATE = 0.15;
 const CAPITAL_LOSS_INCOME_OFFSET_LIMIT = 3000;
@@ -34,6 +34,8 @@ interface ESPPDisposition {
     endDate: Date;
 }
 
+type UnrankedDisposition = Omit<ESPPDisposition, 'outcome'>;
+
 interface ESPPDispositions {
     disqualifyingSTCG: ESPPDisposition;
     disqualifyingLTCG: ESPPDisposition;
@@ -56,28 +58,22 @@ function calculateDiscountAmount(lot: ESPPLot): number {
     return (lot.offerEndPrice - lot.purchasePrice) * lot.shares;
 }
 
-function calculateScenario(lot: ESPPLot, marketPrice: number): ESPPScenario {
+function calculateScenario(lot: ESPPLot, terms: ESPPPlanTerms, marketPrice: number): ESPPScenario {
     const discountAmount = calculateDiscountAmount(lot);
     const market = _calculateMarketGain(lot.offerEndPrice, marketPrice, lot.shares);
     const gains = { discountAmount, market, total: discountAmount + market };
+    const dispositions = _createDispositions(lot, terms, gains, marketPrice, lot.shares);
 
-    return {
-        marketPrice,
-        gains,
-        dispositions: {
-            disqualifyingSTCG: _createDisqualifyingDispositionSTCG(lot, gains, marketPrice),
-            disqualifyingLTCG: _createDisqualifyingDispositionLTCG(lot, gains, marketPrice),
-            qualifying: _createQualifyingDisposition(lot, marketPrice, lot.shares),
-        },
-    };
+    return { marketPrice, gains, dispositions };
 }
 
-function calculateSaleOutcome(lot: ESPPLot, sale: ESPPSale): ESPPSaleOutcome {
+function calculateSaleOutcome(lot: ESPPLot, terms: ESPPPlanTerms, sale: ESPPSale): ESPPSaleOutcome {
     const discountAmount = calculateDiscountAmount(lot) * (sale.shares / lot.shares);
     const market = _calculateMarketGain(lot.offerEndPrice, sale.price, sale.shares);
     const gains = { discountAmount, market, total: discountAmount + market };
+    const dispositions = _createDispositions(lot, terms, gains, sale.price, sale.shares);
 
-    return { sale, gains, disposition: _calcSaleDisposition(lot, sale, gains) };
+    return { sale, gains, disposition: _selectSaleDisposition(lot, sale, dispositions) };
 }
 
 export {
@@ -101,19 +97,49 @@ function _calculateMarketGain(offerEndPrice: number, marketPrice: number, shares
     return (marketPrice - offerEndPrice) * shares;
 }
 
-function _createDisqualifyingDispositionSTCG(
+function _createDispositions(
     lot: ESPPLot,
+    terms: ESPPPlanTerms,
     gains: ESPPGains,
     marketPrice: number,
-): ESPPDisposition {
+    shares: number,
+): ESPPDispositions {
+    return _rankByTotalTax(
+        _createDisqualifyingDispositionSTCG(lot, gains),
+        _createDisqualifyingDispositionLTCG(lot, gains),
+        _createQualifyingDisposition(lot, terms, marketPrice, shares),
+    );
+}
+
+function _rankByTotalTax(
+    disqualifyingSTCG: UnrankedDisposition,
+    disqualifyingLTCG: UnrankedDisposition,
+    qualifying: UnrankedDisposition,
+): ESPPDispositions {
+    const cents = (disposition: UnrankedDisposition): number =>
+        Math.round(disposition.taxes.total * 100);
+    const totals = [disqualifyingSTCG, disqualifyingLTCG, qualifying].map(cents);
+    const ranked = [...new Set(totals)].sort((a, b) => a - b);
+    const outcomes = [ESPPTaxOutcome.BEST, ESPPTaxOutcome.BETTER, ESPPTaxOutcome.GOOD];
+    const rank = (disposition: UnrankedDisposition): ESPPDisposition => ({
+        ...disposition,
+        outcome: outcomes[ranked.indexOf(cents(disposition))]!,
+    });
+
+    return {
+        disqualifyingSTCG: rank(disqualifyingSTCG),
+        disqualifyingLTCG: rank(disqualifyingLTCG),
+        qualifying: rank(qualifying),
+    };
+}
+
+function _createDisqualifyingDispositionSTCG(lot: ESPPLot, gains: ESPPGains): UnrankedDisposition {
     const taxes = _calculateDisqualifyingDispositionSTCGTaxes(gains);
-    const outcome = _calculateDisqualifyingDispositionSTCGOutcome(lot, marketPrice);
     const endDate = _calculateLongTermGainsDate(lot.purchaseDate);
 
     return {
         name: ESPPDispositionName.DISQUALIFYING_STCG,
         taxes: taxes,
-        outcome: outcome,
         endDate: endDate,
     };
 }
@@ -131,44 +157,13 @@ function _calculateDisqualifyingDispositionSTCGTaxes(gains: ESPPGains): ESPPTaxe
     };
 }
 
-function _calculateDisqualifyingDispositionSTCGOutcome(
-    lot: ESPPLot,
-    marketPrice: number,
-): ESPPTaxOutcome {
-    if (lot.offerEndPrice > lot.offerStartPrice) {
-        if (marketPrice > lot.offerEndPrice) {
-            return ESPPTaxOutcome.GOOD;
-        } else if (marketPrice < lot.offerStartPrice) {
-            return ESPPTaxOutcome.BEST;
-        }
-
-        return ESPPTaxOutcome.BETTER;
-    } else if (lot.offerEndPrice < lot.offerStartPrice) {
-        if (marketPrice > lot.offerEndPrice) {
-            if (marketPrice <= lot.offerStartPrice * ESPP_DISCOUNT + lot.purchasePrice) {
-                return ESPPTaxOutcome.BETTER;
-            }
-
-            return ESPPTaxOutcome.GOOD;
-        }
-    }
-
-    return ESPPTaxOutcome.BEST;
-}
-
-function _createDisqualifyingDispositionLTCG(
-    lot: ESPPLot,
-    gains: ESPPGains,
-    marketPrice: number,
-): ESPPDisposition {
+function _createDisqualifyingDispositionLTCG(lot: ESPPLot, gains: ESPPGains): UnrankedDisposition {
     const taxes = _calculateDisqualifyingDispositionLTCGTaxes(gains);
-    const outcome = _calculateDisqualifyingDispositionLTCGOutcome(lot, marketPrice);
     const endDate = _calculateQualifyingDispositionDate(lot.grantDate, lot.purchaseDate);
 
     return {
         name: ESPPDispositionName.DISQUALIFYING_LTCG,
         taxes: taxes,
-        outcome: outcome,
         endDate: endDate,
     };
 }
@@ -186,53 +181,35 @@ function _calculateDisqualifyingDispositionLTCGTaxes(gains: ESPPGains): ESPPTaxe
     };
 }
 
-function _calculateDisqualifyingDispositionLTCGOutcome(
-    lot: ESPPLot,
-    marketPrice: number,
-): ESPPTaxOutcome {
-    if (lot.offerEndPrice > lot.offerStartPrice) {
-        if (marketPrice < lot.offerStartPrice) {
-            return ESPPTaxOutcome.BEST;
-        }
-
-        return ESPPTaxOutcome.BETTER;
-    } else if (lot.offerEndPrice < lot.offerStartPrice) {
-        return ESPPTaxOutcome.BEST;
-    }
-
-    return ESPPTaxOutcome.BEST;
-}
-
 function _createQualifyingDisposition(
     lot: ESPPLot,
+    terms: ESPPPlanTerms,
     marketPrice: number,
     shares: number,
-): ESPPDisposition {
+): UnrankedDisposition {
     const taxes = _calculateQualifyingDispositionTaxes(
-        lot.offerStartPrice,
+        lot.offerStartPrice * terms.discountRate,
         lot.purchasePrice,
         marketPrice,
         shares,
     );
-    const outcome = _calculateQualifyingDispositionOutcome(lot, marketPrice);
     const endDate = INFINITE_DATE;
 
     return {
         name: ESPPDispositionName.QUALIFYING,
         taxes: taxes,
-        outcome: outcome,
         endDate: endDate,
     };
 }
 
 function _calculateQualifyingDispositionTaxes(
-    offerStartPrice: number,
+    discountPerShare: number,
     purchasePrice: number,
     marketPrice: number,
     shares: number,
 ): ESPPTaxes {
     const qualifyingGain = (marketPrice - purchasePrice) * shares;
-    const qualifyingDiscount = offerStartPrice * ESPP_DISCOUNT * shares;
+    const qualifyingDiscount = discountPerShare * shares;
 
     const ordinaryIncome = Math.max(0, Math.min(qualifyingDiscount, qualifyingGain));
 
@@ -249,14 +226,6 @@ function _calculateQualifyingDispositionTaxes(
         total: ordinaryIncomeTaxes + capital.tax,
         lossCarryforward: capital.lossCarryforward,
     };
-}
-
-function _calculateQualifyingDispositionOutcome(lot: ESPPLot, marketPrice: number): ESPPTaxOutcome {
-    if (lot.offerEndPrice < lot.offerStartPrice && marketPrice > lot.offerEndPrice) {
-        return ESPPTaxOutcome.BETTER;
-    }
-
-    return ESPPTaxOutcome.BEST;
 }
 
 // With no other capital gains to cancel, a loss reduces ordinary income up to a limit.
@@ -281,14 +250,18 @@ function _calculateQualifyingDispositionDate(grantDate: Date, purchaseDate: Date
     return latestDate(twoYearsAfterGrantDate, oneYearAfterPurchaseDate);
 }
 
-function _calcSaleDisposition(lot: ESPPLot, sale: ESPPSale, gains: ESPPGains): ESPPDisposition {
+function _selectSaleDisposition(
+    lot: ESPPLot,
+    sale: ESPPSale,
+    dispositions: ESPPDispositions,
+): ESPPDisposition {
     if (sale.date <= _calculateLongTermGainsDate(lot.purchaseDate)) {
-        return _createDisqualifyingDispositionSTCG(lot, gains, sale.price);
+        return dispositions.disqualifyingSTCG;
     }
 
     if (sale.date <= _calculateQualifyingDispositionDate(lot.grantDate, lot.purchaseDate)) {
-        return _createDisqualifyingDispositionLTCG(lot, gains, sale.price);
+        return dispositions.disqualifyingLTCG;
     }
 
-    return _createQualifyingDisposition(lot, sale.price, sale.shares);
+    return dispositions.qualifying;
 }
