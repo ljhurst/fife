@@ -24,11 +24,13 @@ import {
 } from '@/pages/work/_espp.view';
 import { register } from '@/ui/alpine';
 import { isLastElement } from '@/ui/array';
+import { ESPPTab } from '@/ui/espp-tab';
 import type { XData } from '@/ui/x-data';
 
 type PurchaseTableXData = XData<
     {
         user: CurrentUser | null;
+        activeTab: ESPPTab;
         nkeMarketPrice: string;
         lots: ESPPLot[];
         displayPurchases: ESPPPurchaseTaxesUI[];
@@ -66,6 +68,7 @@ function purchaseTableXData(): PurchaseTableXData {
     return {
         data: {
             user: null,
+            activeTab: ESPPTab.LOTS,
             nkeMarketPrice: '',
             lots: [],
             displayPurchases: [],
