@@ -1,3 +1,7 @@
+---
+import CSVFormat from '@/components/organisms/ESPPLots/CSVFormat.astro';
+---
+
 <div class="modal" :class="{ 'is-active': data.importPreview }">
     <div class="modal-background" @click="methods.closeImport"></div>
     <div class="modal-card">
@@ -14,6 +18,9 @@
                 Couldn't read line:{' '}
                 <span x-text="data.importPreview?.unreadableLines.join(', ')"></span>
             </p>
+            <div class="mt-4" x-show="data.importPreview?.unreadableLines.length">
+                <CSVFormat />
+            </div>
         </section>
         <footer class="modal-card-foot">
             <div class="buttons">

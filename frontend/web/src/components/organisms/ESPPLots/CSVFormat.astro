@@ -1,0 +1,17 @@
+---
+import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
+
+const example = [
+    ESPP_PURCHASE_INPUT_REQUIRED_FIELDS.join(','),
+    '2023-04-01,2023-09-30,100,110,85,10',
+].join('\n');
+---
+
+<details>
+    <summary>CSV format</summary>
+    <p class="my-2">
+        Column names on the first line, then one line per lot. Dates are YYYY-MM-DD, and numbers
+        have no $ or commas.
+    </p>
+    <pre>{example}</pre>
+</details>

@@ -2,13 +2,13 @@
 import CellDetails from '@/components/molecules/CellDetails/CellDetails.astro';
 import FileUpload from '@/components/molecules/FileUpload/FileUpload.astro';
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
-import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
+import CSVFormat from '@/components/organisms/ESPPLots/CSVFormat.astro';
 ---
 
-<p class="is-size-7 has-text-grey mb-3" x-cloak x-show="!data.user">
+<p class="mb-4" x-cloak x-show="!data.user">
     Saved in this browser only.
     <button
-        class="button is-ghost is-small p-0 ml-2 browser-clear"
+        class="button is-ghost p-0 ml-2 browser-clear"
         x-show="data.lots.length"
         @click="methods.clearBrowserLots"
     >
@@ -73,10 +73,7 @@ import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
             >
                 <tr>
                     <td colspan="11">
-                        <div class="has-text-centered">
-                            No ESPP purchases found. Add a lot, or import a CSV with:{' '}
-                            {ESPP_PURCHASE_INPUT_REQUIRED_FIELDS.join(', ')}.
-                        </div>
+                        <div class="has-text-centered">No lots yet. Add one, or import a CSV.</div>
                     </td>
                 </tr>
             </template>
@@ -280,6 +277,8 @@ import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
         </tbody>
     </table>
 </div>
+
+<CSVFormat />
 
 <style>
     .browser-clear {
