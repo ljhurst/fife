@@ -1,4 +1,4 @@
-import { type ESPPLot, ESPPTaxOutcome } from '@fife/core';
+import { type ESPPLot, type ESPPPlan, ESPPTaxOutcome } from '@fife/core';
 
 import type { CurrentUser } from '@/auth';
 import { getCurrentUser } from '@/auth';
@@ -10,14 +10,19 @@ import {
 } from '@/pages/work/_espp.form';
 import { previewImport, type ImportPreview } from '@/pages/work/_espp.import';
 import {
+    createPlansData,
+    planMethods,
+    type PlanMethods,
+    type PlansData,
+} from '@/pages/work/_espp.plans';
+import {
     convertLotsToUIState,
     convertSalesToUIState,
     type ESPPPurchaseTaxesUI,
     type ESPPSaleTaxesUI,
 } from '@/pages/work/_espp.view';
-import { accountStore } from '@/store/account';
 import { browserStore } from '@/store/browser';
-import type { ESPPStore } from '@/store/espp-store';
+import { storeFor } from '@/store/for-user';
 import { register } from '@/ui/alpine';
 import { isLastElement } from '@/ui/array';
 import { ESPPTab } from '@/ui/espp-tab';
@@ -27,7 +32,9 @@ type PurchaseTableXData = XData<
     {
         user: CurrentUser | null;
         activeTab: ESPPTab;
-        nkeMarketPrice: string;
+        symbols: string[];
+        marketPrices: Record<string, string>;
+        selectedPlanId: string;
         lots: ESPPLot[];
         displayPurchases: ESPPPurchaseTaxesUI[];
         displaySales: ESPPSaleTaxesUI[];
@@ -41,17 +48,17 @@ type PurchaseTableXData = XData<
         importPreview: ImportPreview | null;
         isImporting: boolean;
         importError: string;
-    },
+    } & PlansData,
     {
         isLastElement: typeof isLastElement;
         init: () => Promise<void>;
-        loadLots: () => Promise<void>;
+        load: () => Promise<void>;
         setLots: (lots: ESPPLot[]) => void;
         renderTables: () => void;
         onFileUpload: (event: CustomEvent) => Promise<void>;
         confirmImport: () => Promise<void>;
         closeImport: () => void;
-        clearBrowserLots: () => Promise<void>;
+        clearBrowserData: () => Promise<void>;
         onMarketPriceInput: () => void;
         openNewLotModal: () => void;
         closeNewLotModal: () => void;
@@ -63,7 +70,7 @@ type PurchaseTableXData = XData<
         deleteLot: (event: PointerEvent) => Promise<void>;
         findPurchaseId: (event: PointerEvent, selector: string) => string;
         findPurchaseById: (purchaseId: string) => ESPPPurchaseTaxesUI;
-    }
+    } & PlanMethods
 >;
 
 function purchaseTableXData(): PurchaseTableXData {
@@ -71,7 +78,10 @@ function purchaseTableXData(): PurchaseTableXData {
         data: {
             user: null,
             activeTab: ESPPTab.LOTS,
-            nkeMarketPrice: '',
+            symbols: [],
+            marketPrices: {},
+            selectedPlanId: '',
+            ...createPlansData(),
             lots: [],
             displayPurchases: [],
             displaySales: [],
@@ -91,20 +101,24 @@ function purchaseTableXData(): PurchaseTableXData {
             importError: '',
         },
         methods: {
+            ...planMethods,
             isLastElement,
             async init(this: PurchaseTableXData): Promise<void> {
                 this.data.user = await getCurrentUser();
 
-                await this.methods.loadLots.bind(this)();
+                await this.methods.load.bind(this)();
             },
-            async loadLots(this: PurchaseTableXData): Promise<void> {
+            async load(this: PurchaseTableXData): Promise<void> {
                 try {
                     this.data.isLoadingESPPLots = true;
                     this.data.loadError = '';
-                    this.methods.setLots.bind(this)(await _store(this.data.user).listLots());
+                    const store = storeFor(this.data.user);
+                    const [plans, lots] = await Promise.all([store.listPlans(), store.listLots()]);
+                    this.data.plans = plans;
+                    this.methods.setLots.bind(this)(lots);
                 } catch (error) {
-                    console.error('Error loading ESPP lots:', error);
-                    this.data.loadError = 'Your lots could not be loaded.';
+                    console.error('Error loading ESPP plans and lots:', error);
+                    this.data.loadError = 'Your plans and lots could not be loaded.';
                 } finally {
                     this.data.isLoadingESPPLots = false;
                 }
@@ -114,13 +128,14 @@ function purchaseTableXData(): PurchaseTableXData {
                 this.methods.renderTables.bind(this)();
             },
             renderTables(this: PurchaseTableXData): void {
-                const marketPrice = parseFloat(this.data.nkeMarketPrice);
+                const { lots, plans, marketPrices } = this.data;
 
-                this.data.displayPurchases = convertLotsToUIState(
-                    this.data.lots,
-                    isNaN(marketPrice) ? undefined : marketPrice,
+                this.data.symbols = [...new Set(plans.map(({ symbol }) => symbol))];
+                this.data.lotCounts = Object.fromEntries(
+                    plans.map(({ id }) => [id, lots.filter((lot) => lot.planId === id).length]),
                 );
-                this.data.displaySales = convertSalesToUIState(this.data.lots);
+                this.data.displayPurchases = convertLotsToUIState(lots, plans, marketPrices);
+                this.data.displaySales = convertSalesToUIState(lots, plans);
             },
             async onFileUpload(this: PurchaseTableXData, event: CustomEvent): Promise<void> {
                 if (!event.detail) {
@@ -131,7 +146,8 @@ function purchaseTableXData(): PurchaseTableXData {
                     this.data.importError = '';
                     const records = csvToJson(await read(event.detail));
                     // Read fresh: the table may not have loaded, and would hide duplicates.
-                    const saved = await _store(this.data.user).listLots();
+                    const saved = await storeFor(this.data.user).listLots();
+                    this.data.selectedPlanId = _onlyPlanId(this.data.plans);
                     this.data.importPreview = previewImport(records, saved);
                 } catch (error) {
                     console.error('Error reading ESPP import:', error);
@@ -139,11 +155,18 @@ function purchaseTableXData(): PurchaseTableXData {
                 }
             },
             async confirmImport(this: PurchaseTableXData): Promise<void> {
+                const planId = this.data.selectedPlanId;
                 const lots = this.data.importPreview?.lots ?? [];
+
+                if (!planId) {
+                    return;
+                }
 
                 try {
                     this.data.isImporting = true;
-                    await _store(this.data.user).createLots(lots);
+                    await storeFor(this.data.user).createLots(
+                        lots.map((lot) => ({ ...lot, planId })),
+                    );
                     this.methods.closeImport.bind(this)();
                 } catch (error) {
                     console.error('Error importing ESPP lots:', error);
@@ -152,25 +175,27 @@ function purchaseTableXData(): PurchaseTableXData {
                     this.data.importPreview = null;
                 } finally {
                     this.data.isImporting = false;
-                    await this.methods.loadLots.bind(this)();
+                    await this.methods.load.bind(this)();
                 }
             },
             closeImport(this: PurchaseTableXData): void {
                 this.data.importPreview = null;
                 this.data.importError = '';
             },
-            async clearBrowserLots(this: PurchaseTableXData): Promise<void> {
-                if (!confirm('Delete every ESPP lot saved in this browser?')) {
+            async clearBrowserData(this: PurchaseTableXData): Promise<void> {
+                if (!confirm('Delete every ESPP plan and lot saved in this browser?')) {
                     return;
                 }
 
                 await browserStore().clear();
-                await this.methods.loadLots.bind(this)();
+                await this.methods.load.bind(this)();
             },
             onMarketPriceInput(this: PurchaseTableXData): void {
                 this.methods.renderTables.bind(this)();
             },
             openNewLotModal(this: PurchaseTableXData): void {
+                this.data.selectedPlanId = _onlyPlanId(this.data.plans);
+                this.data.canSaveNewLot = false;
                 this.data.isNewLotModalActive = true;
             },
             closeNewLotModal(this: PurchaseTableXData): void {
@@ -178,21 +203,24 @@ function purchaseTableXData(): PurchaseTableXData {
                 this.data.newESPPLot = createESPPPurchaseInput();
             },
             onNewLotInput(this: PurchaseTableXData): void {
-                this.data.canSaveNewLot = parseLotInput(this.data.newESPPLot) !== undefined;
+                this.data.canSaveNewLot =
+                    !!this.data.selectedPlanId && parseLotInput(this.data.newESPPLot) !== undefined;
             },
             async saveNewLot(this: PurchaseTableXData): Promise<void> {
                 const lot = parseLotInput(this.data.newESPPLot);
 
-                if (!lot) {
+                const planId = this.data.selectedPlanId;
+
+                if (!lot || !planId) {
                     return;
                 }
 
                 try {
                     this.data.isSavingNewLot = true;
 
-                    await _store(this.data.user).createLots([lot]);
+                    await storeFor(this.data.user).createLots([{ ...lot, planId }]);
 
-                    await this.methods.loadLots.bind(this)();
+                    await this.methods.load.bind(this)();
                     this.methods.closeNewLotModal.bind(this)();
                 } catch (error) {
                     console.error('Error creating new ESPP lot:', error);
@@ -250,7 +278,7 @@ function purchaseTableXData(): PurchaseTableXData {
                     selectedPurchase.uiState.isActionsOpen = false;
                     selectedPurchase.uiState.isDeleting = true;
 
-                    await _store(this.data.user).removeLot(selectedPurchaseId);
+                    await storeFor(this.data.user).removeLot(selectedPurchaseId);
 
                     const remainingLots = this.data.lots.filter(
                         (lot) => lot.id !== selectedPurchaseId,
@@ -295,6 +323,6 @@ function purchaseTableXData(): PurchaseTableXData {
 
 register('purchaseTableXData', purchaseTableXData);
 
-function _store(user: CurrentUser | null): ESPPStore {
-    return user ? accountStore(user.id) : browserStore();
+function _onlyPlanId(plans: ESPPPlan[]): string {
+    return plans.length === 1 ? plans[0]!.id : '';
 }

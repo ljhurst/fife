@@ -1,6 +1,7 @@
 ---
 import DateInput from '@/components/molecules/DateInput/DateInput.astro';
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+import SelectInput from '@/components/molecules/SelectInput/SelectInput.astro';
 ---
 
 <div class="modal" :class="{ 'is-active': data.isNewLotModalActive }">
@@ -11,6 +12,14 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
             <button class="delete" aria-label="close" @click="methods.closeNewLotModal"></button>
         </header>
         <section class="modal-card-body">
+            <SelectInput
+                label="Plan"
+                addOnIcon="fa-clipboard-list"
+                xOptions="data.plans.map((plan) => ({ value: plan.id, label: plan.name }))"
+                xModel="data.selectedPlanId"
+                onChange="methods.onNewLotInput"
+            />
+
             <DateInput
                 label="Grant Date"
                 xModel="data.newESPPLot.grantDate"

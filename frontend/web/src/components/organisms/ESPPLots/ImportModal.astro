@@ -1,4 +1,5 @@
 ---
+import SelectInput from '@/components/molecules/SelectInput/SelectInput.astro';
 import CSVFormat from '@/components/organisms/ESPPLots/CSVFormat.astro';
 ---
 
@@ -10,6 +11,13 @@ import CSVFormat from '@/components/organisms/ESPPLots/CSVFormat.astro';
             <button class="delete" aria-label="close" @click="methods.closeImport"></button>
         </header>
         <section class="modal-card-body">
+            <SelectInput
+                label="Plan"
+                addOnIcon="fa-clipboard-list"
+                xOptions="data.plans.map((plan) => ({ value: plan.id, label: plan.name }))"
+                xModel="data.selectedPlanId"
+            />
+
             <p>Lots to add: <strong x-text="data.importPreview?.lots.length"></strong></p>
             <p x-show="data.importPreview?.duplicates">
                 Already saved, skipped: <span x-text="data.importPreview?.duplicates"></span>
@@ -27,7 +35,11 @@ import CSVFormat from '@/components/organisms/ESPPLots/CSVFormat.astro';
                 <button
                     class="button is-success"
                     :class="{ 'is-loading': data.isImporting }"
-                    :disabled="!data.importPreview?.lots.length || data.isImporting"
+                    :disabled="
+                        !data.importPreview?.lots.length
+                        || !data.selectedPlanId
+                        || data.isImporting
+                    "
                     @click="methods.confirmImport"
                 >
                     Import

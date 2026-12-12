@@ -1,0 +1,72 @@
+---
+import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+import SelectInput from '@/components/molecules/SelectInput/SelectInput.astro';
+import TextInput from '@/components/molecules/TextInput/TextInput.astro';
+
+const lookbackOptions = [
+    { value: 'yes', label: 'Yes' },
+    { value: 'no', label: 'No' },
+];
+---
+
+<template x-if="data.planForm">
+    <div class="modal is-active">
+        <div class="modal-background" @click="methods.closePlanForm"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p
+                    class="modal-card-title"
+                    x-text="data.planForm?.planId ? 'Edit Plan' : 'Add Plan'"
+                >
+                </p>
+                <button class="delete" aria-label="close" @click="methods.closePlanForm"></button>
+            </header>
+            <section class="modal-card-body">
+                <TextInput
+                    label="Name"
+                    addOnIcon="fa-tag"
+                    xModel="data.planForm.input.name"
+                    onInput="methods.onPlanInput"
+                />
+
+                <TextInput
+                    label="Stock Symbol"
+                    addOnIcon="fa-chart-line"
+                    xModel="data.planForm.input.symbol"
+                    onInput="methods.onPlanInput"
+                />
+
+                <NumberInput
+                    label="Discount"
+                    placeholder=""
+                    addOnIcon="fa-percent"
+                    xModel="data.planForm.input.discountPercent"
+                    onInput="methods.onPlanInput"
+                />
+
+                <SelectInput
+                    label="Lookback"
+                    addOnIcon="fa-clock-rotate-left"
+                    options={lookbackOptions}
+                    xModel="data.planForm.input.lookback"
+                    onChange="methods.onPlanInput"
+                />
+
+                <p class="has-text-danger" x-show="data.planError" x-text="data.planError"></p>
+            </section>
+            <footer class="modal-card-foot">
+                <div class="buttons">
+                    <button
+                        class="button is-success"
+                        :class="{ 'is-loading': data.isSavingPlan }"
+                        :disabled="!data.canSavePlan || data.isSavingPlan"
+                        @click="methods.savePlan"
+                    >
+                        Save
+                    </button>
+                    <button class="button" @click="methods.closePlanForm">Cancel</button>
+                </div>
+            </footer>
+        </div>
+    </div>
+</template>

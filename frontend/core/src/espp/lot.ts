@@ -7,6 +7,7 @@ interface ESPPLotRecord {
     offerEndPrice: number | string;
     purchasePrice: number | string;
     shares: number | string;
+    planId?: string;
 }
 
 interface ESPPSale {
@@ -25,6 +26,7 @@ interface ESPPLot {
     readonly purchasePrice: number;
     readonly shares: number;
     readonly sales: readonly ESPPSale[];
+    readonly planId?: string;
 }
 
 type NewESPPLot = Omit<ESPPLot, 'id' | 'sales'>;
@@ -41,6 +43,7 @@ function parseNewLot(record: Omit<ESPPLotRecord, 'id'>): NewESPPLot {
         offerEndPrice: Number(record.offerEndPrice),
         purchasePrice: Number(record.purchasePrice),
         shares: Number(record.shares),
+        ...(record.planId ? { planId: record.planId } : {}),
     };
 }
 

@@ -1,4 +1,4 @@
-import { parseLot, type ESPPLot } from '@fife/core';
+import { parseLot, type ESPPLot, type ESPPPlan } from '@fife/core';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -15,10 +15,20 @@ const LOT: ESPPLot = parseLot({
     offerEndPrice: '110',
     purchasePrice: '85',
     shares: '100',
+    planId: 'nke',
 });
 
+const PLAN: ESPPPlan = {
+    id: 'nke',
+    name: 'Nike ESPP',
+    symbol: 'NKE',
+    discountRate: 0.15,
+    lookback: true,
+};
+
 function stcgTaxesAt(marketPrice: number): ESPPTaxesUI {
-    return convertLotsToUIState([LOT], marketPrice)[0]!.dispositions!.disqualifyingSTCG.taxes;
+    return convertLotsToUIState([LOT], [PLAN], { NKE: String(marketPrice) })[0]!.dispositions!
+        .disqualifyingSTCG.taxes;
 }
 
 describe('convertLotsToUIState', () => {
@@ -39,10 +49,34 @@ describe('convertLotsToUIState', () => {
 
 describe('convertLotsToUIState without a price', () => {
     test('should show the discount and no outcomes', () => {
-        const [row] = convertLotsToUIState([LOT], undefined);
+        const [row] = convertLotsToUIState([LOT], [PLAN], {});
 
         expect(row!.gains.discountAmount).toBe('$2,500.00');
         expect(row!.gains.total).toBeUndefined();
+        expect(row!.dispositions).toBeUndefined();
+    });
+});
+
+describe('convertLotsToUIState with plans', () => {
+    test('should use the price and discount of each lot plan', () => {
+        const other: ESPPPlan = { ...PLAN, id: 'abc', symbol: 'ABC', discountRate: 0.1 };
+        const lots = [LOT, { ...LOT, id: '2', planId: 'abc' }];
+
+        const rows = convertLotsToUIState(lots, [PLAN, other], { NKE: '100', ABC: '60' });
+        const [nke, abc] = ['1', '2'].map((id) => rows.find((row) => row.id === id)!);
+
+        expect([nke!.symbol, abc!.symbol]).toEqual(['NKE', 'ABC']);
+        expect(nke!.gains.total).toBe('$1,500.00');
+        expect(abc!.gains.total).toBe('-$2,500.00');
+        expect(nke!.dispositions!.qualifying.taxes).not.toEqual(
+            abc!.dispositions!.qualifying.taxes,
+        );
+    });
+
+    test('should leave a lot without a plan untaxed', () => {
+        const [row] = convertLotsToUIState([{ ...LOT, planId: 'gone' }], [PLAN], { NKE: '100' });
+
+        expect(row!.symbol).toBe('');
         expect(row!.dispositions).toBeUndefined();
     });
 });
@@ -51,7 +85,7 @@ describe('convertSalesToUIState', () => {
     test('should build a row for each sale with its outcome', () => {
         const sale = { id: 's', date: new Date('2025-04-02'), price: 120, shares: 10 };
 
-        const rows = convertSalesToUIState([{ ...LOT, sales: [sale] }]);
+        const rows = convertSalesToUIState([{ ...LOT, sales: [sale] }], [PLAN]);
 
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({

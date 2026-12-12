@@ -19,7 +19,7 @@ export type {
 export { ESPPDispositionName } from '#/espp/disposition-name.ts';
 export { parseLot, parseNewLot } from '#/espp/lot.ts';
 export type { ESPPLot, ESPPLotRecord, ESPPSale, NewESPPLot } from '#/espp/lot.ts';
-export type { ESPPPlanTerms } from '#/espp/plan.ts';
+export type { ESPPPlan, ESPPPlanTerms, NewESPPPlan } from '#/espp/plan.ts';
 export { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';
 export { calculatePaychecksRemaining } from '#/paycheck/remaining.ts';
 export type { PaychecksRemainingInput } from '#/paycheck/remaining.ts';

@@ -1,17 +1,22 @@
-import { create, list, remove } from '@/api/resources/espp-lot';
+import * as lotApi from '@/api/resources/espp-lot';
+import * as planApi from '@/api/resources/espp-plan';
 import type { ESPPStore } from '@/store/espp-store';
 
-/** Lots saved to the signed-in user's account. */
+/** Plans and lots saved to the signed-in user's account. */
 function accountStore(userId: string): ESPPStore {
     return {
-        listLots: () => list(userId),
+        listPlans: () => planApi.list(userId),
+        createPlan: (plan) => planApi.create(userId, plan),
+        updatePlan: (id, plan) => planApi.update(userId, id, plan),
+        removePlan: (id) => planApi.remove(userId, id),
+        listLots: () => lotApi.list(userId),
         // One at a time, so a failure leaves a known prefix saved.
         async createLots(lots): Promise<void> {
             for (const lot of lots) {
-                await create(userId, lot);
+                await lotApi.create(userId, lot);
             }
         },
-        removeLot: (id) => remove(userId, id),
+        removeLot: (id) => lotApi.remove(userId, id),
     };
 }
 

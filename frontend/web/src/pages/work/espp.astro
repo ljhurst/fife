@@ -3,6 +3,8 @@ import ESPPLots from '@/components/organisms/ESPPLots/ESPPLots.astro';
 import ImportModal from '@/components/organisms/ESPPLots/ImportModal.astro';
 import NewLotModal from '@/components/organisms/ESPPLots/NewLotModal.astro';
 import ESPPMethodology from '@/components/organisms/ESPPMethodology/ESPPMethodology.astro';
+import ESPPPlans from '@/components/organisms/ESPPPlans/ESPPPlans.astro';
+import PlanModal from '@/components/organisms/ESPPPlans/PlanModal.astro';
 import ESPPSalesTable from '@/components/organisms/ESPPSalesTable/ESPPSalesTable.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
@@ -80,9 +82,19 @@ import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
                     >
                         <ESPPSalesTable salesXFor="data.displaySales" />
                     </div>
+
+                    <div
+                        class="box"
+                        role="tabpanel"
+                        x-cloak
+                        x-show={`data.activeTab === '${ESPPTab.PLANS}'`}
+                    >
+                        <ESPPPlans />
+                    </div>
                 </div>
 
                 <NewLotModal />
+                <PlanModal />
                 <ImportModal />
             </div>
             <ESPPMethodology />

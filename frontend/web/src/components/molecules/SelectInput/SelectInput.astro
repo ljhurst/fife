@@ -2,12 +2,14 @@
 interface Props {
     label: string;
     addOnIcon: string;
-    options: readonly { value: string; label: string }[];
+    options?: readonly { value: string; label: string }[];
+    /** An expression for options that change while the page is open. */
+    xOptions?: string;
     xModel: string;
     onChange?: string;
 }
 
-const { label, addOnIcon, options, xModel, onChange } = Astro.props;
+const { label, addOnIcon, options = [], xOptions, xModel, onChange } = Astro.props;
 ---
 
 <div class="field is-horizontal">
@@ -32,6 +34,22 @@ const { label, addOnIcon, options, xModel, onChange } = Astro.props;
                                 options.map(({ value, label }) => (
                                     <option value={value}>{label}</option>
                                 ))
+                            }
+                            {
+                                xOptions && (
+                                    <template
+                                        x-for={`option in ${xOptions}`}
+                                        {...{ ':key': 'option.value' }}
+                                    >
+                                        <option
+                                            {...{
+                                                ':value': 'option.value',
+                                                ':selected': `option.value === ${xModel}`,
+                                                'x-text': 'option.label',
+                                            }}
+                                        />
+                                    </template>
+                                )
                             }
                         </select>
                     </span>
