@@ -31,6 +31,10 @@ func noPlanLookup(t *testing.T) getEsppPlanFunc {
 	}
 }
 
+func ownPlan(svc dynamodbiface.DynamoDBAPI, id string) (*models.EsppPlan, error) {
+	return &models.EsppPlan{ID: id, UserID: "user123"}, nil
+}
+
 func TestHandlerWithPlan(t *testing.T) {
 	testCases := []struct {
 		name               string
@@ -87,7 +91,8 @@ func TestHandler(t *testing.T) {
 				"offerStartPrice": 100.0,
 				"offerEndPrice": 120.0,
 				"purchasePrice": 85.0,
-				"shares": 10.0
+				"shares": 10.0,
+				"planId": "plan1"
 			}`),
 			mockLot: &models.EsppLotInput{
 				UserID:          "user123",
@@ -97,6 +102,7 @@ func TestHandler(t *testing.T) {
 				OfferEndPrice:   120.0,
 				PurchasePrice:   85.0,
 				Shares:          10.0,
+				PlanID:          "plan1",
 			},
 			mockError:            nil,
 			expectedStatusCode:   201,
@@ -109,6 +115,12 @@ func TestHandler(t *testing.T) {
 			mockError:            nil,
 			expectedStatusCode:   401,
 			expectedBodyContains: `"error":"Unauthorized"`,
+		},
+		{
+			name:                 "no plan",
+			request:              requestWithSub("user123", `{"shares": 10.0}`),
+			expectedStatusCode:   400,
+			expectedBodyContains: `"error":"Invalid request body"`,
 		},
 		{
 			name:                 "invalid request body",
@@ -126,7 +138,8 @@ func TestHandler(t *testing.T) {
 				"offerStartPrice": 100.0,
 				"offerEndPrice": 120.0,
 				"purchasePrice": 85.0,
-				"shares": 10.0
+				"shares": 10.0,
+				"planId": "plan1"
 			}`),
 			mockLot:              nil,
 			mockError:            errors.New("database error"),
@@ -145,7 +158,12 @@ func TestHandler(t *testing.T) {
 				return models.NewEsppLot(lot), nil
 			}
 
-			handler := handlerWithDeps(noPlanLookup(t), mockCreateEsppLot)
+			getPlan := noPlanLookup(t)
+			if tc.expectedStatusCode == 201 || tc.expectedStatusCode == 500 {
+				getPlan = ownPlan
+			}
+
+			handler := handlerWithDeps(getPlan, mockCreateEsppLot)
 			response, err := handler(context.Background(), tc.request)
 
 			assert.NoError(t, err)

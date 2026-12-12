@@ -34,19 +34,21 @@ func handlerWithDeps(getEsppPlanFn getEsppPlanFunc, createEsppLotFn createEsppLo
 		}
 		lot.UserID = userID
 
+		if lot.PlanID == "" {
+			return utils.InvalidRequestBodyError()
+		}
+
 		sess := session.Must(session.NewSession())
 		svc := dynamodb.New(sess, aws.NewConfig().WithRegion(os.Getenv("AWS_REGION")))
 
-		if lot.PlanID != "" {
-			plan, err := getEsppPlanFn(svc, lot.PlanID)
-			if err != nil {
-				return utils.APIResponse(500, map[string]string{"error": "Failed to create ESPP lot"})
-			}
+		plan, err := getEsppPlanFn(svc, lot.PlanID)
+		if err != nil {
+			return utils.APIResponse(500, map[string]string{"error": "Failed to create ESPP lot"})
+		}
 
-			// Another user's plan reads the same as a missing one, so IDs can't be probed.
-			if plan == nil || plan.UserID != userID {
-				return utils.InvalidRequestBodyError()
-			}
+		// Another user's plan reads the same as a missing one, so IDs can't be probed.
+		if plan == nil || plan.UserID != userID {
+			return utils.InvalidRequestBodyError()
 		}
 
 		createdLot, err := createEsppLotFn(svc, lot)
