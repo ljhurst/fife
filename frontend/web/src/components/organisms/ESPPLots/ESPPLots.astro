@@ -3,7 +3,7 @@ import CellDetails from '@/components/molecules/CellDetails/CellDetails.astro';
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
 ---
 
-<div class="is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center mb-4">
+<div class="price-bar mb-4">
     <NumberInput
         label="NKE Market Price"
         addOnIcon="fa-dollar-sign"
@@ -256,3 +256,21 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
         </tbody>
     </table>
 </div>
+
+<style>
+    .price-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* The field's label would otherwise shrink and wrap beside the button. */
+    .price-bar :global(.field-label) {
+        flex: none;
+    }
+
+    .price-bar :global(.field) {
+        margin-bottom: 0;
+    }
+</style>
