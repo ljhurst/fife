@@ -18,7 +18,7 @@ import { sortArrayOfObjectsByKey } from '@/ui/array';
 import { type TableRowUIState } from '@/ui/table-row-state';
 
 // The page has no saved plans to read these from.
-const ASSUMED_TERMS: ESPPPlanTerms = { discountRate: 0.15, lookback: true };
+const ASSUMED_TERMS: ESPPPlanTerms = { discountRate: 0.15 };
 
 // A lot has a discount before there is any price to measure a market gain against.
 type KnownGains = Pick<ESPPGains, 'discountAmount'> & Partial<ESPPGains>;

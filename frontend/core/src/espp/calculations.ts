@@ -34,6 +34,8 @@ interface ESPPDisposition {
     endDate: Date;
 }
 
+type UnrankedDisposition = Omit<ESPPDisposition, 'outcome'>;
+
 interface ESPPDispositions {
     disqualifyingSTCG: ESPPDisposition;
     disqualifyingLTCG: ESPPDisposition;
@@ -102,24 +104,24 @@ function _createDispositions(
     marketPrice: number,
     shares: number,
 ): ESPPDispositions {
-    const dispositions = {
-        disqualifyingSTCG: _createDisqualifyingDispositionSTCG(lot, terms, gains, marketPrice),
-        disqualifyingLTCG: _createDisqualifyingDispositionLTCG(lot, gains, marketPrice),
-        qualifying: _createQualifyingDisposition(lot, terms, marketPrice, shares),
-    };
-
-    return terms.lookback ? dispositions : _rankByTotalTax(dispositions);
+    return _rankByTotalTax(
+        _createDisqualifyingDispositionSTCG(lot, gains),
+        _createDisqualifyingDispositionLTCG(lot, gains),
+        _createQualifyingDisposition(lot, terms, marketPrice, shares),
+    );
 }
 
-// The other outcome rules assume a lookback, so without one the cheapest sale is simply the best.
-function _rankByTotalTax(dispositions: ESPPDispositions): ESPPDispositions {
-    const { disqualifyingSTCG, disqualifyingLTCG, qualifying } = dispositions;
-    const cents = (disposition: ESPPDisposition): number =>
+function _rankByTotalTax(
+    disqualifyingSTCG: UnrankedDisposition,
+    disqualifyingLTCG: UnrankedDisposition,
+    qualifying: UnrankedDisposition,
+): ESPPDispositions {
+    const cents = (disposition: UnrankedDisposition): number =>
         Math.round(disposition.taxes.total * 100);
     const totals = [disqualifyingSTCG, disqualifyingLTCG, qualifying].map(cents);
     const ranked = [...new Set(totals)].sort((a, b) => a - b);
     const outcomes = [ESPPTaxOutcome.BEST, ESPPTaxOutcome.BETTER, ESPPTaxOutcome.GOOD];
-    const rank = (disposition: ESPPDisposition): ESPPDisposition => ({
+    const rank = (disposition: UnrankedDisposition): ESPPDisposition => ({
         ...disposition,
         outcome: outcomes[ranked.indexOf(cents(disposition))]!,
     });
@@ -131,20 +133,13 @@ function _rankByTotalTax(dispositions: ESPPDispositions): ESPPDispositions {
     };
 }
 
-function _createDisqualifyingDispositionSTCG(
-    lot: ESPPLot,
-    terms: ESPPPlanTerms,
-    gains: ESPPGains,
-    marketPrice: number,
-): ESPPDisposition {
+function _createDisqualifyingDispositionSTCG(lot: ESPPLot, gains: ESPPGains): UnrankedDisposition {
     const taxes = _calculateDisqualifyingDispositionSTCGTaxes(gains);
-    const outcome = _calculateDisqualifyingDispositionSTCGOutcome(lot, terms, marketPrice);
     const endDate = _calculateLongTermGainsDate(lot.purchaseDate);
 
     return {
         name: ESPPDispositionName.DISQUALIFYING_STCG,
         taxes: taxes,
-        outcome: outcome,
         endDate: endDate,
     };
 }
@@ -162,45 +157,13 @@ function _calculateDisqualifyingDispositionSTCGTaxes(gains: ESPPGains): ESPPTaxe
     };
 }
 
-function _calculateDisqualifyingDispositionSTCGOutcome(
-    lot: ESPPLot,
-    terms: ESPPPlanTerms,
-    marketPrice: number,
-): ESPPTaxOutcome {
-    if (lot.offerEndPrice > lot.offerStartPrice) {
-        if (marketPrice > lot.offerEndPrice) {
-            return ESPPTaxOutcome.GOOD;
-        } else if (marketPrice < lot.offerStartPrice) {
-            return ESPPTaxOutcome.BEST;
-        }
-
-        return ESPPTaxOutcome.BETTER;
-    } else if (lot.offerEndPrice < lot.offerStartPrice) {
-        if (marketPrice > lot.offerEndPrice) {
-            if (marketPrice <= lot.offerStartPrice * terms.discountRate + lot.purchasePrice) {
-                return ESPPTaxOutcome.BETTER;
-            }
-
-            return ESPPTaxOutcome.GOOD;
-        }
-    }
-
-    return ESPPTaxOutcome.BEST;
-}
-
-function _createDisqualifyingDispositionLTCG(
-    lot: ESPPLot,
-    gains: ESPPGains,
-    marketPrice: number,
-): ESPPDisposition {
+function _createDisqualifyingDispositionLTCG(lot: ESPPLot, gains: ESPPGains): UnrankedDisposition {
     const taxes = _calculateDisqualifyingDispositionLTCGTaxes(gains);
-    const outcome = _calculateDisqualifyingDispositionLTCGOutcome(lot, marketPrice);
     const endDate = _calculateQualifyingDispositionDate(lot.grantDate, lot.purchaseDate);
 
     return {
         name: ESPPDispositionName.DISQUALIFYING_LTCG,
         taxes: taxes,
-        outcome: outcome,
         endDate: endDate,
     };
 }
@@ -218,42 +181,23 @@ function _calculateDisqualifyingDispositionLTCGTaxes(gains: ESPPGains): ESPPTaxe
     };
 }
 
-function _calculateDisqualifyingDispositionLTCGOutcome(
-    lot: ESPPLot,
-    marketPrice: number,
-): ESPPTaxOutcome {
-    if (lot.offerEndPrice > lot.offerStartPrice) {
-        if (marketPrice < lot.offerStartPrice) {
-            return ESPPTaxOutcome.BEST;
-        }
-
-        return ESPPTaxOutcome.BETTER;
-    } else if (lot.offerEndPrice < lot.offerStartPrice) {
-        return ESPPTaxOutcome.BEST;
-    }
-
-    return ESPPTaxOutcome.BEST;
-}
-
 function _createQualifyingDisposition(
     lot: ESPPLot,
     terms: ESPPPlanTerms,
     marketPrice: number,
     shares: number,
-): ESPPDisposition {
+): UnrankedDisposition {
     const taxes = _calculateQualifyingDispositionTaxes(
         lot.offerStartPrice * terms.discountRate,
         lot.purchasePrice,
         marketPrice,
         shares,
     );
-    const outcome = _calculateQualifyingDispositionOutcome(lot, marketPrice);
     const endDate = INFINITE_DATE;
 
     return {
         name: ESPPDispositionName.QUALIFYING,
         taxes: taxes,
-        outcome: outcome,
         endDate: endDate,
     };
 }
@@ -282,14 +226,6 @@ function _calculateQualifyingDispositionTaxes(
         total: ordinaryIncomeTaxes + capital.tax,
         lossCarryforward: capital.lossCarryforward,
     };
-}
-
-function _calculateQualifyingDispositionOutcome(lot: ESPPLot, marketPrice: number): ESPPTaxOutcome {
-    if (lot.offerEndPrice < lot.offerStartPrice && marketPrice > lot.offerEndPrice) {
-        return ESPPTaxOutcome.BETTER;
-    }
-
-    return ESPPTaxOutcome.BEST;
 }
 
 // With no other capital gains to cancel, a loss reduces ordinary income up to a limit.

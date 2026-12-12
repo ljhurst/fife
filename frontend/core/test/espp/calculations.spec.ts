@@ -9,8 +9,7 @@ import {
 } from '#/index.ts';
 import type { ESPPDispositions, ESPPPlanTerms } from '#/index.ts';
 
-const TERMS: ESPPPlanTerms = { discountRate: 0.15, lookback: true };
-const NO_LOOKBACK: ESPPPlanTerms = { discountRate: 0.15, lookback: false };
+const TERMS: ESPPPlanTerms = { discountRate: 0.15 };
 
 const MOCK_ESPP_PURCHASES = [
     {
@@ -242,23 +241,11 @@ describe('espp-calculations', () => {
         }
 
         test('should tax a qualifying sale at the discount given', () => {
-            const terms = { discountRate: 0.1, lookback: true };
+            const terms = { discountRate: 0.1 };
 
             const { dispositions } = calculateScenario(parseLot(LOSS_PURCHASE), terms, 120);
 
             expect(dispositions.qualifying.taxes.total).toBeCloseTo(61.5, 2);
-        });
-
-        test.each([
-            [63, ESPPTaxOutcome.BETTER],
-            [65, ESPPTaxOutcome.GOOD],
-        ])('should colour a short-term sale at %d by the discount given', (price, expected) => {
-            const lot = parseLot({ ...BOUGHT_AFTER_A_FALL, purchasePrice: '54' });
-            const terms = { discountRate: 0.1, lookback: true };
-
-            const { dispositions } = calculateScenario(lot, terms, price);
-
-            expect(dispositions.disqualifyingSTCG.outcome).toBe(expected);
         });
 
         test.each([
@@ -302,14 +289,31 @@ describe('espp-calculations', () => {
                     [27.6, ESPPTaxOutcome.BEST],
                 ],
             ],
-        ])(
-            'should rank outcomes by tax without a lookback when %s',
-            (_, record, marketPrice, expected) => {
-                const scenario = calculateScenario(parseLot(record), NO_LOOKBACK, marketPrice);
+            [
+                'a loss passes the $3,000 offset',
+                { ...LOSS_PURCHASE, shares: '100' },
+                60,
+                [
+                    [-120, ESPPTaxOutcome.BETTER],
+                    [-120, ESPPTaxOutcome.BETTER],
+                    [-600, ESPPTaxOutcome.BEST],
+                ],
+            ],
+            [
+                'the price was flat over the offering',
+                { ...LOSS_PURCHASE, offerEndPrice: '100' },
+                120,
+                [
+                    [84, ESPPTaxOutcome.BETTER],
+                    [66, ESPPTaxOutcome.BEST],
+                    [66, ESPPTaxOutcome.BEST],
+                ],
+            ],
+        ])('should rank outcomes by tax when %s', (_, record, marketPrice, expected) => {
+            const scenario = calculateScenario(parseLot(record), TERMS, marketPrice);
 
-                expect(summarize(scenario.dispositions)).toEqual(expected);
-            },
-        );
+            expect(summarize(scenario.dispositions)).toEqual(expected);
+        });
 
         test.each([
             ['2024-01-02', ESPPTaxOutcome.GOOD],
@@ -320,7 +324,7 @@ describe('espp-calculations', () => {
 
             const { disposition } = calculateSaleOutcome(
                 parseLot(BOUGHT_AFTER_A_FALL),
-                NO_LOOKBACK,
+                TERMS,
                 sale,
             );
 
