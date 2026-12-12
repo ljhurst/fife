@@ -5,14 +5,16 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
 import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
 ---
 
-<div class="notification is-info is-light" x-cloak x-show="!data.user">
-    <div class="is-flex is-justify-content-space-between is-align-items-center">
-        <span>Saved in this browser only.</span>
-        <button class="button is-small" x-show="data.lots.length" @click="methods.clearBrowserLots">
-            Clear
-        </button>
-    </div>
-</div>
+<p class="is-size-7 has-text-grey mb-3" x-cloak x-show="!data.user">
+    Saved in this browser only.
+    <button
+        class="button is-ghost is-small p-0 ml-2 browser-clear"
+        x-show="data.lots.length"
+        @click="methods.clearBrowserLots"
+    >
+        Clear
+    </button>
+</p>
 
 <div class="notification is-danger is-light" x-cloak x-show="data.loadError || data.importError">
     <span x-text="data.loadError || data.importError"></span>
@@ -280,6 +282,11 @@ import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
 </div>
 
 <style>
+    .browser-clear {
+        height: auto;
+        vertical-align: baseline;
+    }
+
     .price-bar {
         display: flex;
         flex-wrap: wrap;
