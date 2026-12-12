@@ -1,0 +1,32 @@
+---
+interface Props {
+    label: string;
+    addOnIcon: string;
+    xModel: string;
+    onInput: string;
+}
+
+const { label, addOnIcon, xModel, onInput } = Astro.props;
+---
+
+<div class="field is-horizontal">
+    <div class="field-label is-normal">
+        <label class="label">{label}</label>
+    </div>
+    <div class="field-body">
+        <div class="field is-narrow">
+            <div class="field has-addons">
+                <p class="control">
+                    <a class="button is-static">
+                        <span class="icon is-small is-left">
+                            <i class={`fas ${addOnIcon}`}></i>
+                        </span>
+                    </a>
+                </p>
+                <p class="control is-expanded">
+                    <input class="input" type="text" x-model={xModel} {...{ '@input': onInput }} />
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

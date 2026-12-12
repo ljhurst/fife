@@ -1,6 +1,8 @@
 ---
 interface Props {
-    label: string;
+    label?: string;
+    xLabel?: string;
+    placeholder?: string;
     extraStyle?: string;
     addOnIcon: string;
     addOnStatic?: string;
@@ -11,7 +13,9 @@ interface Props {
 }
 
 const {
-    label,
+    label = '',
+    xLabel,
+    placeholder = '0',
     extraStyle = '',
     addOnIcon,
     addOnStatic = 'true',
@@ -29,7 +33,7 @@ const isReadOnly = readonly === 'true';
 
 <div class="field is-horizontal">
     <div class="field-label is-normal">
-        <label class="label">{label}</label>
+        <label class="label" {...xLabel ? { 'x-text': xLabel } : {}}>{label}</label>
     </div>
     <div class="field-body">
         <div class="field is-narrow">
@@ -46,7 +50,7 @@ const isReadOnly = readonly === 'true';
                         class={`input has-text-right ${extraStyle}`}
                         type="number"
                         min="0"
-                        placeholder="0"
+                        placeholder={placeholder}
                         {...isValue ? { ':value': value } : ''}
                         {...isXModel ? { 'x-model': xModel } : ''}
                         @input={onInput}

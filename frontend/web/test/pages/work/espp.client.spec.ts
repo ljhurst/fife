@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 
+import { browserStore } from '@/store/browser';
+
 // Alpine components are untyped here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Component = any;
@@ -12,7 +14,16 @@ vi.mock('@/ui/alpine', () => ({
         components.set(name, component);
     },
 }));
+const planApi = vi.hoisted(() => ({
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+}));
 vi.mock('@/api/resources/espp-lot', () => api);
+vi.mock('@/api/resources/espp-plan', () => planApi);
+
+const PLAN = { name: 'Nike ESPP', symbol: 'NKE', discountRate: 0.15, lookback: true };
 
 beforeAll(async () => {
     await import('@/pages/work/_espp.client');
@@ -30,19 +41,22 @@ describe('purchaseTableXData', () => {
             purchasePrice: '127.5',
             shares: '10',
         };
+        component.data.selectedPlanId = 'plan1';
         api.list.mockResolvedValue([]);
+        planApi.list.mockResolvedValue([]);
 
         await component.methods.saveNewLot.bind(component)();
 
-        expect(api.create).toHaveBeenCalledWith('user123', {
+        expect(api.create).toHaveBeenCalledWith({
             grantDate: new Date('2023-01-01'),
             purchaseDate: new Date('2023-06-30'),
             offerStartPrice: 150,
             offerEndPrice: 160,
             purchasePrice: 127.5,
             shares: 10,
+            planId: 'plan1',
         });
-        expect(api.list).toHaveBeenCalledWith('user123');
+        expect(api.list).toHaveBeenCalled();
     });
 
     test('should preview a CSV and save only when confirmed', async () => {
@@ -55,7 +69,9 @@ describe('purchaseTableXData', () => {
         ].join('\n');
         const upload = new CustomEvent('upload', { detail: new File([csv], 'lots.csv') });
         const methods = component.methods;
-        for (const name of ['loadLots', 'setLots', 'renderTables', 'closeImport']) {
+        await browserStore().createPlan(PLAN);
+        component.data.plans = await browserStore().listPlans();
+        for (const name of ['load', 'setLots', 'renderTables', 'closeImport']) {
             methods[name] = methods[name].bind(component);
         }
 
@@ -84,5 +100,32 @@ describe('purchaseTableXData', () => {
 
         expect(component.data.importPreview).toBeNull();
         expect(component.data.importError).toBe('The file could not be imported.');
+    });
+
+    test('should ask before a discount change recalculates lots', async () => {
+        localStorage.clear();
+        await browserStore().createPlan(PLAN);
+        const component = components.get('purchaseTableXData')!();
+        const methods = component.methods;
+        for (const name of ['load', 'setLots', 'renderTables']) {
+            methods[name] = methods[name].bind(component);
+        }
+        await methods.load();
+        const planId = component.data.plans[0].id;
+        component.data.lotCounts = { [planId]: 2 };
+        component.data.planForm = {
+            planId,
+            input: { name: 'Nike ESPP', symbol: 'NKE', discountPercent: '10', lookback: true },
+        };
+        const confirmed = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+        vi.stubGlobal('confirm', confirmed);
+
+        await methods.savePlan.bind(component)();
+        expect((await browserStore().listPlans())[0]!.discountRate).toBe(0.15);
+
+        await methods.savePlan.bind(component)();
+        expect((await browserStore().listPlans())[0]!.discountRate).toBe(0.1);
+        expect(confirmed).toHaveBeenCalledTimes(2);
+        vi.unstubAllGlobals();
     });
 });

@@ -1,10 +1,10 @@
-import type { ESPPLot, NewESPPLot } from '@fife/core';
+import type { ESPPLot, ESPPPurchase } from '@fife/core';
 
 import { parseLotInput, type ESPPPurchaseInput } from '@/pages/work/_espp.form';
 
 /** What importing a CSV would do, for the visitor to confirm. */
 interface ImportPreview {
-    lots: NewESPPLot[];
+    lots: ESPPPurchase[];
     duplicates: number;
     /** Line numbers in the file, counting the header as line 1. */
     unreadableLines: number[];
@@ -35,7 +35,7 @@ function previewImport(
 export { previewImport };
 export type { ImportPreview };
 
-function _identify(lot: NewESPPLot): string {
+function _identify(lot: ESPPPurchase): string {
     return [
         lot.grantDate.getTime(),
         lot.purchaseDate.getTime(),

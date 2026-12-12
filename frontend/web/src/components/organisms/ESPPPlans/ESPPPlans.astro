@@ -1,0 +1,68 @@
+<div class="notification is-danger is-light" x-cloak x-show="data.planError && !data.planForm">
+    <span x-text="data.planError"></span>
+</div>
+
+<div class="is-flex is-justify-content-flex-end mb-4">
+    <button class="button is-primary" @click="methods.openPlanForm">
+        <span class="icon">
+            <i class="fas fa-plus"></i>
+        </span>
+        <span>Add Plan</span>
+    </button>
+</div>
+
+<div class="table-container">
+    <table class="table is-hoverable is-fullwidth">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Stock</th>
+                <th>Discount</th>
+                <th>Lookback</th>
+                <th>Lots</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr x-show="!data.plans.length">
+                <td colspan="6">
+                    <div class="has-text-centered">
+                        No plans yet. Add the terms of your employer's plan.
+                    </div>
+                </td>
+            </tr>
+            <template x-for="plan in data.plans" :key="plan.id">
+                <tr>
+                    <td class="is-vcentered" x-text="plan.name"></td>
+                    <td class="is-vcentered" x-text="plan.symbol"></td>
+                    <td class="is-vcentered" x-text="`${methods.toPercent(plan.discountRate)}%`">
+                    </td>
+                    <td class="is-vcentered" x-text="plan.lookback ? 'Yes' : 'No'"></td>
+                    <td class="is-vcentered" x-text="data.lotCounts[plan.id]"></td>
+                    <td>
+                        <div class="buttons is-flex-wrap-nowrap">
+                            <button
+                                class="button is-small"
+                                :data-plan-id="plan.id"
+                                @click="methods.editPlan"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                class="button is-small is-danger is-outlined"
+                                :data-plan-id="plan.id"
+                                :disabled="data.lotCounts[plan.id] > 0"
+                                :title="
+                                    data.lotCounts[plan.id] > 0 ? 'Delete its lots first' : ''
+                                "
+                                @click="methods.deletePlan"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            </template>
+        </tbody>
+    </table>
+</div>

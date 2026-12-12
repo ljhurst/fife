@@ -16,6 +16,7 @@ Finance for Everyone
 
 #### ESPP
 
+- Save your plan's stock, discount and lookback
 - Add past ESPP purchases by hand or from a CSV, saved to your account or your browser
 - Enter current market value for stock price
 - See tax considerations for any scenario

@@ -45,7 +45,10 @@ describe('user', () => {
 
             const result = await get(mockUserId);
 
-            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/user`, { headers: {} });
+            expect(global.fetch).toHaveBeenCalledWith(`${API_URL}/user`, {
+                method: 'GET',
+                headers: {},
+            });
 
             expect(result).toEqual(mockParsedUserSettings);
 
@@ -72,7 +75,7 @@ describe('user', () => {
             });
 
             await expect(get(mockUserId)).rejects.toThrow(
-                'Error fetching user: Internal Server Error',
+                'GET /user failed: Internal Server Error',
             );
         });
     });
@@ -120,7 +123,7 @@ describe('user', () => {
             });
 
             await expect(update(mockUserId, mockSettings)).rejects.toThrow(
-                'Error updating user: Bad Request',
+                'PUT /user failed: Bad Request',
             );
         });
     });

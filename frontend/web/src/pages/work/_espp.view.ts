@@ -7,7 +7,7 @@ import {
     type ESPPDispositions,
     type ESPPGains,
     type ESPPLot,
-    type ESPPPlanTerms,
+    type ESPPPlan,
     type ESPPTaxes,
     ESPPTaxOutcome,
 } from '@fife/core';
@@ -16,9 +16,6 @@ import { formatDateYYYYMMDD } from '@/format/date';
 import { formatUSD, round } from '@/format/number';
 import { sortArrayOfObjectsByKey } from '@/ui/array';
 import { type TableRowUIState } from '@/ui/table-row-state';
-
-// The page has no saved plans to read these from.
-const ASSUMED_TERMS: ESPPPlanTerms = { discountRate: 0.15 };
 
 // A lot has a discount before there is any price to measure a market gain against.
 type KnownGains = Pick<ESPPGains, 'discountAmount'> & Partial<ESPPGains>;
@@ -58,6 +55,7 @@ interface ESPPDispositionsUI {
 
 interface ESPPPurchaseTaxesUI {
     id: string;
+    symbol: string;
     grantDate: string;
     purchaseDate: string;
     offerStartPrice: string;
@@ -85,16 +83,20 @@ interface ESPPSaleTaxesUI {
 
 function convertLotsToUIState(
     lots: ESPPLot[],
-    marketPrice: number | undefined,
+    plans: ESPPPlan[],
+    marketPrices: Record<string, string>,
 ): ESPPPurchaseTaxesUI[] {
     const lotsUIState = lots.map((lot) => {
+        const plan = plans.find(({ id }) => id === lot.planId);
+        const marketPrice = plan ? parseFloat(marketPrices[plan.symbol] ?? '') : NaN;
         const scenario =
-            marketPrice === undefined
-                ? undefined
-                : calculateScenario(lot, ASSUMED_TERMS, marketPrice);
+            plan && !Number.isNaN(marketPrice)
+                ? calculateScenario(lot, plan, marketPrice)
+                : undefined;
 
         return {
             id: lot.id,
+            symbol: plan?.symbol ?? '',
             grantDate: formatDateYYYYMMDD(lot.grantDate),
             purchaseDate: formatDateYYYYMMDD(lot.purchaseDate),
             offerStartPrice: formatUSD(lot.offerStartPrice),
@@ -112,10 +114,16 @@ function convertLotsToUIState(
     return sortArrayOfObjectsByKey(lotsUIState, 'grantDate');
 }
 
-function convertSalesToUIState(lots: ESPPLot[]): ESPPSaleTaxesUI[] {
-    const salesUIState = lots.flatMap((lot) =>
-        lot.sales.map((sale) => {
-            const { gains, disposition } = calculateSaleOutcome(lot, ASSUMED_TERMS, sale);
+function convertSalesToUIState(lots: ESPPLot[], plans: ESPPPlan[]): ESPPSaleTaxesUI[] {
+    const salesUIState = lots.flatMap((lot) => {
+        const plan = plans.find(({ id }) => id === lot.planId);
+
+        if (!plan) {
+            return [];
+        }
+
+        return lot.sales.map((sale) => {
+            const { gains, disposition } = calculateSaleOutcome(lot, plan, sale);
 
             return {
                 id: sale.id,
@@ -130,8 +138,8 @@ function convertSalesToUIState(lots: ESPPLot[]): ESPPSaleTaxesUI[] {
                 disposition: _convertDisposistionToUI(disposition),
                 uiState: _createRowUIState(),
             };
-        }),
-    );
+        });
+    });
 
     return sortArrayOfObjectsByKey(salesUIState, 'date');
 }
