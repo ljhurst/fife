@@ -44,4 +44,45 @@ describe('purchaseTableXData', () => {
         });
         expect(api.list).toHaveBeenCalledWith('user123');
     });
+
+    test('should preview a CSV and save only when confirmed', async () => {
+        localStorage.clear();
+        const component = components.get('purchaseTableXData')!();
+        const csv = [
+            'grantDate,purchaseDate,offerStartPrice,offerEndPrice,purchasePrice,shares',
+            '2023-04-01,2023-09-30,100,110,85,10',
+            '2023-04-01,2023-09-30,100,110,oops,10',
+        ].join('\n');
+        const upload = new CustomEvent('upload', { detail: new File([csv], 'lots.csv') });
+        const methods = component.methods;
+        for (const name of ['loadLots', 'setLots', 'renderTables', 'closeImport']) {
+            methods[name] = methods[name].bind(component);
+        }
+
+        await methods.onFileUpload.bind(component)(upload);
+
+        expect(component.data.importPreview.unreadableLines).toEqual([3]);
+        expect(localStorage.getItem('espp-lots')).toBeNull();
+
+        await methods.confirmImport.bind(component)();
+
+        expect(component.data.importPreview).toBeNull();
+        expect(component.data.displayPurchases).toHaveLength(1);
+
+        await methods.onFileUpload.bind(component)(upload);
+
+        expect(component.data.importPreview.duplicates).toBe(1);
+        expect(component.data.importPreview.lots).toEqual([]);
+    });
+
+    test('should not offer an import when saved lots cannot be read', async () => {
+        localStorage.setItem('espp-lots', 'not json');
+        const component = components.get('purchaseTableXData')!();
+        const upload = new CustomEvent('upload', { detail: new File(['a\n1'], 'lots.csv') });
+
+        await component.methods.onFileUpload.bind(component)(upload);
+
+        expect(component.data.importPreview).toBeNull();
+        expect(component.data.importError).toBe('The file could not be imported.');
+    });
 });

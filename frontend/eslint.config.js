@@ -51,6 +51,7 @@ export default [
         files: [
             'web/src/api/**/*.ts',
             'web/src/format/**/*.ts',
+            'web/src/store/**/*.ts',
             'web/src/auth.ts',
             'web/src/constants.ts',
         ],

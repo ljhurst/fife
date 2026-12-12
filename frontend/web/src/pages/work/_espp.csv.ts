@@ -15,7 +15,7 @@ async function read(file: File): Promise<string> {
     });
 }
 
-function csvToJson(csvData: string): object[] {
+function csvToJson(csvData: string): Record<string, string>[] {
     const rows = csvData.trim().split('\n');
     const headerString = rows.shift();
 

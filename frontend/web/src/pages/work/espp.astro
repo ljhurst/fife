@@ -1,6 +1,6 @@
 ---
-import FileUpload from '@/components/molecules/FileUpload/FileUpload.astro';
 import ESPPLots from '@/components/organisms/ESPPLots/ESPPLots.astro';
+import ImportModal from '@/components/organisms/ESPPLots/ImportModal.astro';
 import NewLotModal from '@/components/organisms/ESPPLots/NewLotModal.astro';
 import ESPPMethodology from '@/components/organisms/ESPPMethodology/ESPPMethodology.astro';
 import ESPPSalesTable from '@/components/organisms/ESPPSalesTable/ESPPSalesTable.astro';
@@ -29,7 +29,7 @@ import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
                     </ul>
                 </p>
                 <p>
-                    Load your past ESPP purchases into the tool and understand your tax
+                    Add your past ESPP purchases, by hand or from a CSV, and understand your tax
                     implications.
                 </p>
             </div>
@@ -39,26 +39,8 @@ import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
     <section class="section">
         <div class="container">
             <div x-data="purchaseTableXData()" x-init="methods.init" @upload="methods.onFileUpload">
-                <div class="block" x-cloak x-show="!data.user" x-transition>
-                    <div class="box">
-                        <h2 class="title is-2">Upload Your ESPP Purchases</h2>
-                        <div class="block">
-                            <FileUpload />
-                        </div>
-
-                        <div class="block">
-                            <article class="message is-info">
-                                <div class="message-body">
-                                    Upload a CSV with: <span x-text="methods.displayRequiredFields"
-                                    ></span>
-                                </div>
-                            </article>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="block" x-cloak x-show="methods.showTaxConsiderations" x-transition>
-                    <div class="tabs" x-show="data.user">
+                <div class="block">
+                    <div class="tabs">
                         <ul role="tablist">
                             {
                                 ESPP_TAB_OPTIONS.map(({ value, label }) => {
@@ -101,6 +83,7 @@ import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
                 </div>
 
                 <NewLotModal />
+                <ImportModal />
             </div>
             <ESPPMethodology />
         </div>

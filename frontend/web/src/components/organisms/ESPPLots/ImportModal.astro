@@ -1,0 +1,39 @@
+---
+import CSVFormat from '@/components/organisms/ESPPLots/CSVFormat.astro';
+---
+
+<div class="modal" :class="{ 'is-active': data.importPreview }">
+    <div class="modal-background" @click="methods.closeImport"></div>
+    <div class="modal-card">
+        <header class="modal-card-head">
+            <p class="modal-card-title">Import CSV</p>
+            <button class="delete" aria-label="close" @click="methods.closeImport"></button>
+        </header>
+        <section class="modal-card-body">
+            <p>Lots to add: <strong x-text="data.importPreview?.lots.length"></strong></p>
+            <p x-show="data.importPreview?.duplicates">
+                Already saved, skipped: <span x-text="data.importPreview?.duplicates"></span>
+            </p>
+            <p x-show="data.importPreview?.unreadableLines.length">
+                Couldn't read line:{' '}
+                <span x-text="data.importPreview?.unreadableLines.join(', ')"></span>
+            </p>
+            <div class="mt-4" x-show="data.importPreview?.unreadableLines.length">
+                <CSVFormat />
+            </div>
+        </section>
+        <footer class="modal-card-foot">
+            <div class="buttons">
+                <button
+                    class="button is-success"
+                    :class="{ 'is-loading': data.isImporting }"
+                    :disabled="!data.importPreview?.lots.length || data.isImporting"
+                    @click="methods.confirmImport"
+                >
+                    Import
+                </button>
+                <button class="button" @click="methods.closeImport">Cancel</button>
+            </div>
+        </footer>
+    </div>
+</div>
