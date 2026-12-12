@@ -18,9 +18,10 @@ import (
 	"github.com/ljhurst/fife/pkg/utils"
 )
 
+type getEsppPlanFunc func(svc dynamodbiface.DynamoDBAPI, id string) (*models.EsppPlan, error)
 type createEsppLotFunc func(svc dynamodbiface.DynamoDBAPI, lot models.EsppLotInput) (*models.EsppLot, error)
 
-func handlerWithDeps(createEsppLotFn createEsppLotFunc) func(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+func handlerWithDeps(getEsppPlanFn getEsppPlanFunc, createEsppLotFn createEsppLotFunc) func(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
 	return func(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
 		userID, err := auth.Subject(request)
 		if err != nil {
@@ -36,6 +37,18 @@ func handlerWithDeps(createEsppLotFn createEsppLotFunc) func(ctx context.Context
 		sess := session.Must(session.NewSession())
 		svc := dynamodb.New(sess, aws.NewConfig().WithRegion(os.Getenv("AWS_REGION")))
 
+		if lot.PlanID != "" {
+			plan, err := getEsppPlanFn(svc, lot.PlanID)
+			if err != nil {
+				return utils.APIResponse(500, map[string]string{"error": "Failed to create ESPP lot"})
+			}
+
+			// Another user's plan reads the same as a missing one, so IDs can't be probed.
+			if plan == nil || plan.UserID != userID {
+				return utils.InvalidRequestBodyError()
+			}
+		}
+
 		createdLot, err := createEsppLotFn(svc, lot)
 		if err != nil {
 			return utils.APIResponse(500, map[string]string{"error": "Failed to create ESPP lot"})
@@ -46,7 +59,7 @@ func handlerWithDeps(createEsppLotFn createEsppLotFunc) func(ctx context.Context
 }
 
 func handler(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
-	handlerWithInjectedDeps := handlerWithDeps(db.CreateEsppLot)
+	handlerWithInjectedDeps := handlerWithDeps(db.GetEsppPlan, db.CreateEsppLot)
 	return handlerWithInjectedDeps(ctx, request)
 }
 

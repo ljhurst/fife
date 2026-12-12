@@ -1,5 +1,6 @@
 package constants
 
 const (
-	PathLotID = "lotId"
+	PathLotID  = "lotId"
+	PathPlanID = "planId"
 )

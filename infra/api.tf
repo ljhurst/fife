@@ -1,5 +1,19 @@
 locals {
   lasso_issuer = "https://lasso.bylukehurst.com/"
+
+  # Keyed like the functions they invoke.
+  routes = {
+    espp_lot_create     = "POST /espp/lot"
+    espp_lot_delete     = "DELETE /espp/lot/{lotId}"
+    espp_lot_get        = "GET /espp/lot/{lotId}"
+    espp_plan_create    = "POST /espp/plan"
+    espp_plan_delete    = "DELETE /espp/plan/{planId}"
+    espp_plan_update    = "PUT /espp/plan/{planId}"
+    user_espp_lot_list  = "GET /user/espp-lot"
+    user_espp_plan_list = "GET /user/espp-plan"
+    user_get            = "GET /user"
+    user_update         = "PUT /user"
+  }
 }
 
 # HTTP API
@@ -33,143 +47,31 @@ resource "aws_apigatewayv2_authorizer" "lasso" {
   }
 }
 
-# Integrations
-resource "aws_apigatewayv2_integration" "espp_lot_create" {
+resource "aws_apigatewayv2_integration" "this" {
+  for_each = local.routes
+
   api_id                 = aws_apigatewayv2_api.main.id
   integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.this["espp_lot_create"].invoke_arn
+  integration_uri        = aws_lambda_function.this[each.key].invoke_arn
   payload_format_version = "2.0"
 }
 
-resource "aws_apigatewayv2_integration" "espp_lot_get" {
-  api_id                 = aws_apigatewayv2_api.main.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.this["espp_lot_get"].invoke_arn
-  payload_format_version = "2.0"
-}
+resource "aws_apigatewayv2_route" "this" {
+  for_each = local.routes
 
-resource "aws_apigatewayv2_integration" "espp_lot_delete" {
-  api_id                 = aws_apigatewayv2_api.main.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.this["espp_lot_delete"].invoke_arn
-  payload_format_version = "2.0"
-}
-
-resource "aws_apigatewayv2_integration" "user_get" {
-  api_id                 = aws_apigatewayv2_api.main.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.this["user_get"].invoke_arn
-  payload_format_version = "2.0"
-}
-
-resource "aws_apigatewayv2_integration" "user_update" {
-  api_id                 = aws_apigatewayv2_api.main.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.this["user_update"].invoke_arn
-  payload_format_version = "2.0"
-}
-
-resource "aws_apigatewayv2_integration" "user_espp_lot_list" {
-  api_id                 = aws_apigatewayv2_api.main.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.this["user_espp_lot_list"].invoke_arn
-  payload_format_version = "2.0"
-}
-
-# Routes
-resource "aws_apigatewayv2_route" "espp_lot_post" {
   api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "POST /espp/lot"
-  target             = "integrations/${aws_apigatewayv2_integration.espp_lot_create.id}"
+  route_key          = each.value
+  target             = "integrations/${aws_apigatewayv2_integration.this[each.key].id}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.lasso.id
 }
 
-resource "aws_apigatewayv2_route" "espp_lot_id_get" {
-  api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "GET /espp/lot/{lotId}"
-  target             = "integrations/${aws_apigatewayv2_integration.espp_lot_get.id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.lasso.id
-}
+resource "aws_lambda_permission" "this" {
+  for_each = local.routes
 
-resource "aws_apigatewayv2_route" "espp_lot_id_delete" {
-  api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "DELETE /espp/lot/{lotId}"
-  target             = "integrations/${aws_apigatewayv2_integration.espp_lot_delete.id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.lasso.id
-}
-
-resource "aws_apigatewayv2_route" "user_get" {
-  api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "GET /user"
-  target             = "integrations/${aws_apigatewayv2_integration.user_get.id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.lasso.id
-}
-
-resource "aws_apigatewayv2_route" "user_put" {
-  api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "PUT /user"
-  target             = "integrations/${aws_apigatewayv2_integration.user_update.id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.lasso.id
-}
-
-resource "aws_apigatewayv2_route" "user_espp_lot_get" {
-  api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "GET /user/espp-lot"
-  target             = "integrations/${aws_apigatewayv2_integration.user_espp_lot_list.id}"
-  authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.lasso.id
-}
-
-# Lambda permissions
-resource "aws_lambda_permission" "espp_lot_create" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.this["espp_lot_create"].function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
-}
-
-resource "aws_lambda_permission" "espp_lot_get" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.this["espp_lot_get"].function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
-}
-
-resource "aws_lambda_permission" "espp_lot_delete" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.this["espp_lot_delete"].function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
-}
-
-resource "aws_lambda_permission" "user_get" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.this["user_get"].function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
-}
-
-resource "aws_lambda_permission" "user_update" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.this["user_update"].function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
-}
-
-resource "aws_lambda_permission" "user_espp_lot_list" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.this["user_espp_lot_list"].function_name
+  function_name = aws_lambda_function.this[each.key].function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }

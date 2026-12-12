@@ -1,11 +1,15 @@
 locals {
   functions = {
-    espp_lot_create    = "fife-espp-lot-create"
-    espp_lot_delete    = "fife-espp-lot-delete"
-    espp_lot_get       = "fife-espp-lot-get"
-    user_espp_lot_list = "fife-user-espp-lot-list"
-    user_get           = "fife-user-get"
-    user_update        = "fife-user-update"
+    espp_lot_create     = "fife-espp-lot-create"
+    espp_lot_delete     = "fife-espp-lot-delete"
+    espp_lot_get        = "fife-espp-lot-get"
+    espp_plan_create    = "fife-espp-plan-create"
+    espp_plan_delete    = "fife-espp-plan-delete"
+    espp_plan_update    = "fife-espp-plan-update"
+    user_espp_lot_list  = "fife-user-espp-lot-list"
+    user_espp_plan_list = "fife-user-espp-plan-list"
+    user_get            = "fife-user-get"
+    user_update         = "fife-user-update"
   }
 }
 
