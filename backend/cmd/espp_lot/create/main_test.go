@@ -24,6 +24,52 @@ func requestWithSub(sub, body string) events.APIGatewayV2HTTPRequest {
 	return request
 }
 
+func noPlanLookup(t *testing.T) getEsppPlanFunc {
+	return func(svc dynamodbiface.DynamoDBAPI, id string) (*models.EsppPlan, error) {
+		t.Fatalf("unexpected plan lookup: %s", id)
+		return nil, nil
+	}
+}
+
+func TestHandlerWithPlan(t *testing.T) {
+	testCases := []struct {
+		name               string
+		plan               *models.EsppPlan
+		planError          error
+		expectedStatusCode int
+	}{
+		{name: "own plan", plan: &models.EsppPlan{ID: "plan1", UserID: "user123"}, expectedStatusCode: 201},
+		{name: "missing plan", expectedStatusCode: 400},
+		{name: "another user's plan", plan: &models.EsppPlan{ID: "plan1", UserID: "someone-else"}, expectedStatusCode: 400},
+		{name: "lookup error", planError: errors.New("database error"), expectedStatusCode: 500},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var created *models.EsppLot
+			handler := handlerWithDeps(
+				func(svc dynamodbiface.DynamoDBAPI, id string) (*models.EsppPlan, error) {
+					return tc.plan, tc.planError
+				},
+				func(svc dynamodbiface.DynamoDBAPI, lot models.EsppLotInput) (*models.EsppLot, error) {
+					created = models.NewEsppLot(lot)
+					return created, nil
+				},
+			)
+
+			response, err := handler(context.Background(), requestWithSub("user123", `{"planId": "plan1"}`))
+
+			assert.NoError(t, err)
+			assert.Equal(t, tc.expectedStatusCode, response.StatusCode)
+			if tc.expectedStatusCode == 201 {
+				assert.Equal(t, "plan1", created.PlanID)
+			} else {
+				assert.Nil(t, created)
+			}
+		})
+	}
+}
+
 func TestHandler(t *testing.T) {
 	testCases := []struct {
 		name                 string
@@ -99,7 +145,7 @@ func TestHandler(t *testing.T) {
 				return models.NewEsppLot(lot), nil
 			}
 
-			handler := handlerWithDeps(mockCreateEsppLot)
+			handler := handlerWithDeps(noPlanLookup(t), mockCreateEsppLot)
 			response, err := handler(context.Background(), tc.request)
 
 			assert.NoError(t, err)

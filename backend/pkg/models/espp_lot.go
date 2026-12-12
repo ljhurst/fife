@@ -13,6 +13,7 @@ type EsppLotInput struct {
 	OfferEndPrice   float64 `json:"offerEndPrice" dynamodbav:"offerEndPrice"`
 	PurchasePrice   float64 `json:"purchasePrice" dynamodbav:"purchasePrice"`
 	Shares          float64 `json:"shares" dynamodbav:"shares"`
+	PlanID          string  `json:"planId,omitempty" dynamodbav:"planId,omitempty"`
 }
 
 type EsppLot struct {
@@ -24,6 +25,7 @@ type EsppLot struct {
 	OfferEndPrice   float64 `json:"offerEndPrice" dynamodbav:"offerEndPrice"`
 	PurchasePrice   float64 `json:"purchasePrice" dynamodbav:"purchasePrice"`
 	Shares          float64 `json:"shares" dynamodbav:"shares"`
+	PlanID          string  `json:"planId,omitempty" dynamodbav:"planId,omitempty"`
 	CreatedAt       string  `json:"createdAt" dynamodbav:"createdAt"`
 	UpdatedAt       string  `json:"updatedAt" dynamodbav:"updatedAt"`
 }
@@ -40,6 +42,7 @@ func NewEsppLot(input EsppLotInput) *EsppLot {
 		OfferEndPrice:   input.OfferEndPrice,
 		PurchasePrice:   input.PurchasePrice,
 		Shares:          input.Shares,
+		PlanID:          input.PlanID,
 		CreatedAt:       now,
 		UpdatedAt:       now,
 	}

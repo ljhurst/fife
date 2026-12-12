@@ -11,8 +11,9 @@ output "cname_target" {
 output "dynamodb_tables" {
   description = "DynamoDB table names"
   value = {
-    users     = aws_dynamodb_table.users.name
-    espp_lots = aws_dynamodb_table.espp_lots.name
+    users      = aws_dynamodb_table.users.name
+    espp_lots  = aws_dynamodb_table.espp_lots.name
+    espp_plans = aws_dynamodb_table.espp_plans.name
   }
 }
 
