@@ -11,7 +11,7 @@ const INPUT: ESPPPlanInput = {
     name: ' Nike ESPP ',
     symbol: ' nke ',
     discountPercent: '15',
-    lookback: 'yes',
+    lookback: true,
 };
 
 describe('parsePlanInput', () => {
@@ -24,6 +24,10 @@ describe('parsePlanInput', () => {
         });
     });
 
+    test('should keep a chosen No', () => {
+        expect(parsePlanInput({ ...INPUT, lookback: false })!.lookback).toBe(false);
+    });
+
     test('should allow a plan with no discount', () => {
         expect(parsePlanInput({ ...INPUT, discountPercent: '0' })!.discountRate).toBe(0);
     });
@@ -34,7 +38,7 @@ describe('parsePlanInput', () => {
         { discountPercent: '' },
         { discountPercent: '16' },
         { discountPercent: '-1' },
-        { lookback: '' as const },
+        { lookback: undefined },
     ])('should reject %j', (change) => {
         expect(parsePlanInput({ ...INPUT, ...change })).toBeUndefined();
     });

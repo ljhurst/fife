@@ -5,7 +5,7 @@ import type { ESPPStore } from '@/store/espp-store';
 
 /** The account of a signed-in user, or this browser for anyone else. */
 function storeFor(user: CurrentUser | null): ESPPStore {
-    return user ? accountStore(user.id) : browserStore();
+    return user ? accountStore() : browserStore();
 }
 
 export { storeFor };

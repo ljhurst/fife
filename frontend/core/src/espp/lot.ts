@@ -29,13 +29,22 @@ interface ESPPLot {
     readonly planId?: string;
 }
 
-type NewESPPLot = Omit<ESPPLot, 'id' | 'sales'>;
+/** What was bought, before it is put on a plan. */
+type ESPPPurchase = Omit<ESPPLot, 'id' | 'sales' | 'planId'>;
+
+/** A lot ready to be saved. */
+type NewESPPLot = ESPPPurchase & { readonly planId: string };
 
 function parseLot(record: ESPPLotRecord): ESPPLot {
-    return { id: record.id, ...parseNewLot(record), sales: [] };
+    return {
+        id: record.id,
+        ...parsePurchase(record),
+        ...(record.planId ? { planId: record.planId } : {}),
+        sales: [],
+    };
 }
 
-function parseNewLot(record: Omit<ESPPLotRecord, 'id'>): NewESPPLot {
+function parsePurchase(record: Omit<ESPPLotRecord, 'id' | 'planId'>): ESPPPurchase {
     return {
         grantDate: new Date(record.grantDate),
         purchaseDate: new Date(record.purchaseDate),
@@ -43,9 +52,8 @@ function parseNewLot(record: Omit<ESPPLotRecord, 'id'>): NewESPPLot {
         offerEndPrice: Number(record.offerEndPrice),
         purchasePrice: Number(record.purchasePrice),
         shares: Number(record.shares),
-        ...(record.planId ? { planId: record.planId } : {}),
     };
 }
 
-export { parseLot, parseNewLot };
-export type { ESPPLot, ESPPLotRecord, ESPPSale, NewESPPLot };
+export { parseLot, parsePurchase };
+export type { ESPPLot, ESPPLotRecord, ESPPPurchase, ESPPSale, NewESPPLot };

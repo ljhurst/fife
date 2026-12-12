@@ -1,4 +1,4 @@
-import { parseNewLot } from '@fife/core';
+import { parsePurchase } from '@fife/core';
 import { beforeEach, describe, expect, test } from 'vitest';
 
 import { clearCache } from '@/api/cache';
@@ -6,7 +6,7 @@ import { BROWSER_LOTS_KEY, browserStore } from '@/store/browser';
 
 const PLAN = { name: 'Nike ESPP', symbol: 'NKE', discountRate: 0.15, lookback: true };
 
-const LOT = parseNewLot({
+const PURCHASE = parsePurchase({
     grantDate: '2023-04-01',
     purchaseDate: '2023-09-30',
     offerStartPrice: '100',
@@ -14,6 +14,7 @@ const LOT = parseNewLot({
     purchasePrice: '85',
     shares: '10',
 });
+const LOT = { ...PURCHASE, planId: 'plan-1' };
 
 beforeEach(() => localStorage.clear());
 
@@ -52,7 +53,8 @@ describe('browserStore', () => {
     });
 
     test('should give lots saved before any plan to the first one only', async () => {
-        await browserStore().createLots([LOT]);
+        const unlinked = { id: 'old', grantDate: '2023-04-01', purchaseDate: '2023-09-30' };
+        localStorage.setItem(BROWSER_LOTS_KEY, JSON.stringify([unlinked]));
 
         await browserStore().createPlan(PLAN);
         await browserStore().createPlan({ ...PLAN, name: 'Other' });

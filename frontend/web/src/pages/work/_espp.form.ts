@@ -1,4 +1,4 @@
-import { parseNewLot, type NewESPPLot } from '@fife/core';
+import { parsePurchase, type ESPPPurchase } from '@fife/core';
 
 import { hasAllValues } from '@/ui/form';
 
@@ -32,9 +32,9 @@ function createESPPPurchaseInput(): ESPPPurchaseInput {
     };
 }
 
-/** Turns form or CSV text into a lot, or undefined if any value is missing or impossible. */
-function parseLotInput(input: Partial<ESPPPurchaseInput>): NewESPPLot | undefined {
-    const lot = parseNewLot({ ...createESPPPurchaseInput(), ...input });
+/** Turns form or CSV text into a purchase, or undefined if any value is missing or impossible. */
+function parseLotInput(input: Partial<ESPPPurchaseInput>): ESPPPurchase | undefined {
+    const lot = parsePurchase({ ...createESPPPurchaseInput(), ...input });
     const amounts = [lot.offerStartPrice, lot.offerEndPrice, lot.purchasePrice, lot.shares];
 
     return hasAllValues(lot) && amounts.every((amount) => amount > 0) ? lot : undefined;

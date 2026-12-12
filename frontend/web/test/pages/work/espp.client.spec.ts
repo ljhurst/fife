@@ -14,7 +14,12 @@ vi.mock('@/ui/alpine', () => ({
         components.set(name, component);
     },
 }));
-const planApi = vi.hoisted(() => ({ list: vi.fn() }));
+const planApi = vi.hoisted(() => ({
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+}));
 vi.mock('@/api/resources/espp-lot', () => api);
 vi.mock('@/api/resources/espp-plan', () => planApi);
 
@@ -42,7 +47,7 @@ describe('purchaseTableXData', () => {
 
         await component.methods.saveNewLot.bind(component)();
 
-        expect(api.create).toHaveBeenCalledWith('user123', {
+        expect(api.create).toHaveBeenCalledWith({
             grantDate: new Date('2023-01-01'),
             purchaseDate: new Date('2023-06-30'),
             offerStartPrice: 150,
@@ -51,7 +56,7 @@ describe('purchaseTableXData', () => {
             shares: 10,
             planId: 'plan1',
         });
-        expect(api.list).toHaveBeenCalledWith('user123');
+        expect(api.list).toHaveBeenCalled();
     });
 
     test('should preview a CSV and save only when confirmed', async () => {
@@ -110,7 +115,7 @@ describe('purchaseTableXData', () => {
         component.data.lotCounts = { [planId]: 2 };
         component.data.planForm = {
             planId,
-            input: { name: 'Nike ESPP', symbol: 'NKE', discountPercent: '10', lookback: 'yes' },
+            input: { name: 'Nike ESPP', symbol: 'NKE', discountPercent: '10', lookback: true },
         };
         const confirmed = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
         vi.stubGlobal('confirm', confirmed);

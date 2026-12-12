@@ -1,12 +1,6 @@
 ---
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
-import SelectInput from '@/components/molecules/SelectInput/SelectInput.astro';
 import TextInput from '@/components/molecules/TextInput/TextInput.astro';
-
-const lookbackOptions = [
-    { value: 'yes', label: 'Yes' },
-    { value: 'no', label: 'No' },
-];
 ---
 
 <template x-if="data.planForm">
@@ -44,13 +38,28 @@ const lookbackOptions = [
                     onInput="methods.onPlanInput"
                 />
 
-                <SelectInput
-                    label="Lookback"
-                    addOnIcon="fa-clock-rotate-left"
-                    options={lookbackOptions}
-                    xModel="data.planForm.input.lookback"
-                    onChange="methods.onPlanInput"
-                />
+                <div class="field is-horizontal">
+                    <div class="field-label">
+                        <label class="label">Lookback</label>
+                    </div>
+                    <div class="field-body">
+                        <div class="radios">
+                            {
+                                [true, false].map((value) => (
+                                    <label class="radio">
+                                        <input
+                                            type="radio"
+                                            value={String(value)}
+                                            x-model.boolean="data.planForm.input.lookback"
+                                            {...{ '@change': 'methods.onPlanInput' }}
+                                        />
+                                        {value ? ' Yes' : ' No'}
+                                    </label>
+                                ))
+                            }
+                        </div>
+                    </div>
+                </div>
 
                 <p class="has-text-danger" x-show="data.planError" x-text="data.planError"></p>
             </section>
