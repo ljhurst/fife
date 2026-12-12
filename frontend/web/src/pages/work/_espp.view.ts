@@ -7,6 +7,7 @@ import {
     type ESPPDispositions,
     type ESPPGains,
     type ESPPLot,
+    type ESPPPlanTerms,
     type ESPPTaxes,
     ESPPTaxOutcome,
 } from '@fife/core';
@@ -15,6 +16,9 @@ import { formatDateYYYYMMDD } from '@/format/date';
 import { formatUSD, round } from '@/format/number';
 import { sortArrayOfObjectsByKey } from '@/ui/array';
 import { type TableRowUIState } from '@/ui/table-row-state';
+
+// The page has no saved plans to read these from.
+const ASSUMED_TERMS: ESPPPlanTerms = { discountRate: 0.15, lookback: true };
 
 // A lot has a discount before there is any price to measure a market gain against.
 type KnownGains = Pick<ESPPGains, 'discountAmount'> & Partial<ESPPGains>;
@@ -85,7 +89,9 @@ function convertLotsToUIState(
 ): ESPPPurchaseTaxesUI[] {
     const lotsUIState = lots.map((lot) => {
         const scenario =
-            marketPrice === undefined ? undefined : calculateScenario(lot, marketPrice);
+            marketPrice === undefined
+                ? undefined
+                : calculateScenario(lot, ASSUMED_TERMS, marketPrice);
 
         return {
             id: lot.id,
@@ -109,7 +115,7 @@ function convertLotsToUIState(
 function convertSalesToUIState(lots: ESPPLot[]): ESPPSaleTaxesUI[] {
     const salesUIState = lots.flatMap((lot) =>
         lot.sales.map((sale) => {
-            const { gains, disposition } = calculateSaleOutcome(lot, sale);
+            const { gains, disposition } = calculateSaleOutcome(lot, ASSUMED_TERMS, sale);
 
             return {
                 id: sale.id,

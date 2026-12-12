@@ -7,7 +7,10 @@ import {
     calculateScenario,
     parseLot,
 } from '#/index.ts';
-import type { ESPPDispositions } from '#/index.ts';
+import type { ESPPDispositions, ESPPPlanTerms } from '#/index.ts';
+
+const TERMS: ESPPPlanTerms = { discountRate: 0.15, lookback: true };
+const NO_LOOKBACK: ESPPPlanTerms = { discountRate: 0.15, lookback: false };
 
 const MOCK_ESPP_PURCHASES = [
     {
@@ -41,13 +44,14 @@ const LOSS_PURCHASE = {
 };
 
 function dispositionsAt(marketPrice: number, shares: string): ESPPDispositions {
-    return calculateScenario(parseLot({ ...LOSS_PURCHASE, shares }), marketPrice).dispositions;
+    return calculateScenario(parseLot({ ...LOSS_PURCHASE, shares }), TERMS, marketPrice)
+        .dispositions;
 }
 
 function dispositionNameForSaleOn(date: string): ESPPDispositionName {
     const sale = { id: 's', date: new Date(date), price: 120, shares: 10 };
 
-    return calculateSaleOutcome(parseLot(LOSS_PURCHASE), sale).disposition.name;
+    return calculateSaleOutcome(parseLot(LOSS_PURCHASE), TERMS, sale).disposition.name;
 }
 
 describe('espp-calculations', () => {
@@ -60,7 +64,7 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice;
 
-                const { gains, dispositions } = calculateScenario(lot, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
 
                 expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
                 expect(gains.market).toBe(0);
@@ -81,7 +85,7 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice + 5;
 
-                const { gains, dispositions } = calculateScenario(lot, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
 
                 expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
                 expect(gains.market).toBeCloseTo(482.65, 2);
@@ -102,7 +106,7 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice - 10;
 
-                const { gains, dispositions } = calculateScenario(lot, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
 
                 expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
                 expect(gains.market).toBeCloseTo(-965.3, 2);
@@ -123,7 +127,7 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice;
 
-                const { gains, dispositions } = calculateScenario(lot, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
 
                 expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
                 expect(gains.market).toBe(0);
@@ -144,7 +148,7 @@ describe('espp-calculations', () => {
 
                 const marketPrice = 70.0;
 
-                const { gains, dispositions } = calculateScenario(lot, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
 
                 expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
                 expect(gains.market).toBeCloseTo(977.02, 2);
@@ -165,7 +169,7 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice - 5;
 
-                const { gains, dispositions } = calculateScenario(lot, marketPrice);
+                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
 
                 expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
                 expect(gains.market).toBeCloseTo(-749.25, 2);
@@ -205,7 +209,7 @@ describe('espp-calculations', () => {
         test('should split the gain on the shares sold', () => {
             const sale = { id: 's', date: new Date('2025-04-02'), price: 120, shares: 4 };
 
-            const { gains } = calculateSaleOutcome(parseLot(LOSS_PURCHASE), sale);
+            const { gains } = calculateSaleOutcome(parseLot(LOSS_PURCHASE), TERMS, sale);
 
             expect(gains).toEqual({ discountAmount: 100, market: 40, total: 140 });
         });
@@ -220,12 +224,116 @@ describe('espp-calculations', () => {
         });
     });
 
+    describe('plan terms', () => {
+        const BOUGHT_AFTER_A_RISE = { ...LOSS_PURCHASE, purchasePrice: '93.5' };
+        const BOUGHT_AFTER_A_FALL = {
+            ...LOSS_PURCHASE,
+            offerEndPrice: '60',
+            purchasePrice: '51',
+        };
+
+        function summarize(dispositions: ESPPDispositions): [number, ESPPTaxOutcome][] {
+            const { disqualifyingSTCG, disqualifyingLTCG, qualifying } = dispositions;
+
+            return [disqualifyingSTCG, disqualifyingLTCG, qualifying].map(({ taxes, outcome }) => [
+                Math.round(taxes.total * 100) / 100,
+                outcome,
+            ]);
+        }
+
+        test('should tax a qualifying sale at the discount given', () => {
+            const terms = { discountRate: 0.1, lookback: true };
+
+            const { dispositions } = calculateScenario(parseLot(LOSS_PURCHASE), terms, 120);
+
+            expect(dispositions.qualifying.taxes.total).toBeCloseTo(61.5, 2);
+        });
+
+        test.each([
+            [63, ESPPTaxOutcome.BETTER],
+            [65, ESPPTaxOutcome.GOOD],
+        ])('should colour a short-term sale at %d by the discount given', (price, expected) => {
+            const lot = parseLot({ ...BOUGHT_AFTER_A_FALL, purchasePrice: '54' });
+            const terms = { discountRate: 0.1, lookback: true };
+
+            const { dispositions } = calculateScenario(lot, terms, price);
+
+            expect(dispositions.disqualifyingSTCG.outcome).toBe(expected);
+        });
+
+        test.each([
+            [
+                'the price rose over the offering',
+                BOUGHT_AFTER_A_RISE,
+                120,
+                [
+                    [63.6, ESPPTaxOutcome.GOOD],
+                    [54.6, ESPPTaxOutcome.BETTER],
+                    [53.25, ESPPTaxOutcome.BEST],
+                ],
+            ],
+            [
+                'the price fell over the offering',
+                BOUGHT_AFTER_A_FALL,
+                120,
+                [
+                    [165.6, ESPPTaxOutcome.GOOD],
+                    [111.6, ESPPTaxOutcome.BEST],
+                    [117, ESPPTaxOutcome.BETTER],
+                ],
+            ],
+            [
+                'two sales tax the same',
+                BOUGHT_AFTER_A_RISE,
+                109,
+                [
+                    [37.2, ESPPTaxOutcome.BETTER],
+                    [37.2, ESPPTaxOutcome.BETTER],
+                    [36.75, ESPPTaxOutcome.BEST],
+                ],
+            ],
+            [
+                'all three tax the same',
+                BOUGHT_AFTER_A_RISE,
+                105,
+                [
+                    [27.6, ESPPTaxOutcome.BEST],
+                    [27.6, ESPPTaxOutcome.BEST],
+                    [27.6, ESPPTaxOutcome.BEST],
+                ],
+            ],
+        ])(
+            'should rank outcomes by tax without a lookback when %s',
+            (_, record, marketPrice, expected) => {
+                const scenario = calculateScenario(parseLot(record), NO_LOOKBACK, marketPrice);
+
+                expect(summarize(scenario.dispositions)).toEqual(expected);
+            },
+        );
+
+        test.each([
+            ['2024-01-02', ESPPTaxOutcome.GOOD],
+            ['2024-10-01', ESPPTaxOutcome.BEST],
+            ['2025-04-02', ESPPTaxOutcome.BETTER],
+        ])('should rank a sale on %s against the other holding periods', (date, expected) => {
+            const sale = { id: 's', date: new Date(date), price: 120, shares: 10 };
+
+            const { disposition } = calculateSaleOutcome(
+                parseLot(BOUGHT_AFTER_A_FALL),
+                NO_LOOKBACK,
+                sale,
+            );
+
+            expect(disposition.outcome).toBe(expected);
+        });
+    });
+
     describe('calculateScenario independence', () => {
         test('should leave an earlier result and the lot unchanged', () => {
             const lot = parseLot(LOSS_PURCHASE);
 
-            const at120 = calculateScenario(lot, 120);
-            calculateScenario(lot, 70);
+            const at120 = calculateScenario(lot, TERMS, 120);
+            calculateScenario(lot, TERMS, 70);
 
             expect(at120.dispositions.qualifying.taxes.total).toBeCloseTo(66, 2);
             expect(lot).toEqual(parseLot(LOSS_PURCHASE));
