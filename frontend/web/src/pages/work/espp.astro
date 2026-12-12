@@ -5,6 +5,7 @@ import NewLotModal from '@/components/organisms/ESPPLots/NewLotModal.astro';
 import ESPPMethodology from '@/components/organisms/ESPPMethodology/ESPPMethodology.astro';
 import ESPPSalesTable from '@/components/organisms/ESPPSalesTable/ESPPSalesTable.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
 ---
 
 <BaseLayout>
@@ -59,32 +60,42 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                 <div class="block" x-cloak x-show="methods.showTaxConsiderations" x-transition>
                     <div class="tabs" x-show="data.user">
                         <ul role="tablist">
-                            <li :class="{ 'is-active': data.activeTab === 'lots' }">
-                                <a
-                                    role="tab"
-                                    :aria-selected="data.activeTab === 'lots'"
-                                    @click="data.activeTab = 'lots'"
-                                >
-                                    Lots
-                                </a>
-                            </li>
-                            <li :class="{ 'is-active': data.activeTab === 'sales' }">
-                                <a
-                                    role="tab"
-                                    :aria-selected="data.activeTab === 'sales'"
-                                    @click="data.activeTab = 'sales'"
-                                >
-                                    Sales
-                                </a>
-                            </li>
+                            {
+                                ESPP_TAB_OPTIONS.map(({ value, label }) => {
+                                    const isActive = `data.activeTab === '${value}'`;
+
+                                    return (
+                                        <li {...{ ':class': `{ 'is-active': ${isActive} }` }}>
+                                            <a
+                                                role="tab"
+                                                {...{
+                                                    ':aria-selected': isActive,
+                                                    '@click': `data.activeTab = '${value}'`,
+                                                }}
+                                            >
+                                                {label}
+                                            </a>
+                                        </li>
+                                    );
+                                })
+                            }
                         </ul>
                     </div>
 
-                    <div class="box" role="tabpanel" x-show="data.activeTab === 'lots'">
+                    <div
+                        class="box"
+                        role="tabpanel"
+                        x-show={`data.activeTab === '${ESPPTab.LOTS}'`}
+                    >
                         <ESPPLots />
                     </div>
 
-                    <div class="box" role="tabpanel" x-cloak x-show="data.activeTab === 'sales'">
+                    <div
+                        class="box"
+                        role="tabpanel"
+                        x-cloak
+                        x-show={`data.activeTab === '${ESPPTab.SALES}'`}
+                    >
                         <ESPPSalesTable salesXFor="data.displaySales" />
                     </div>
                 </div>
