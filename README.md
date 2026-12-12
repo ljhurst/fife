@@ -16,7 +16,7 @@ Finance for Everyone
 
 #### ESPP
 
-- Upload your past ESPP purchases
+- Add past ESPP purchases by hand or from a CSV, saved to your account or your browser
 - Enter current market value for stock price
 - See tax considerations for any scenario
 
@@ -37,8 +37,8 @@ Dependencies point upward: a layer may import from the ones above it, never belo
 
 ```
 core                      finance rules; no browser, HTTP or formatting
-api/, format/, auth.ts,   talk to the outside world; never import UI
-constants.ts
+api/, store/, format/,    talk to the outside world; never import UI
+auth.ts, constants.ts
 ui/, pages/, components/, layouts/
 ```
 

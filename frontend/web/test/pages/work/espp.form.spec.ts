@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
     ESPP_PURCHASE_INPUT_REQUIRED_FIELDS,
     createESPPPurchaseInput,
-    isESPPPurchaseInputValid,
+    parseLotInput,
     type ESPPPurchaseInput,
 } from '@/pages/work/_espp.form';
 
@@ -16,7 +16,7 @@ describe('espp-purchase-raw', () => {
         });
     });
 
-    describe('isESPPPurchaseInputValid', () => {
+    describe('parseLotInput', () => {
         const validPurchase: ESPPPurchaseInput = {
             grantDate: '2023-01-01',
             purchaseDate: '2023-06-30',
@@ -26,32 +26,25 @@ describe('espp-purchase-raw', () => {
             shares: '10',
         };
 
-        it('should return false for an empty purchase object', () => {
-            const emptyPurchase = createESPPPurchaseInput();
-
-            expect(isESPPPurchaseInputValid(emptyPurchase)).toBe(false);
+        it('should type every value', () => {
+            expect(parseLotInput(validPurchase)).toEqual({
+                grantDate: new Date('2023-01-01'),
+                purchaseDate: new Date('2023-06-30'),
+                offerStartPrice: 150,
+                offerEndPrice: 160,
+                purchasePrice: 136,
+                shares: 10,
+            });
         });
 
-        it('should return false if any required field is empty', () => {
+        it.each(['', '   ', 'abc', undefined])('should reject a field of %j', (value) => {
             for (const field of ESPP_PURCHASE_INPUT_REQUIRED_FIELDS) {
-                const invalidPurchase = { ...validPurchase };
-                invalidPurchase[field] = '';
-
-                expect(isESPPPurchaseInputValid(invalidPurchase)).toBe(false);
+                expect(parseLotInput({ ...validPurchase, [field]: value })).toBeUndefined();
             }
         });
 
-        it('should return false if any required field contains only whitespace', () => {
-            for (const field of ESPP_PURCHASE_INPUT_REQUIRED_FIELDS) {
-                const invalidPurchase = { ...validPurchase };
-                invalidPurchase[field] = '   ';
-
-                expect(isESPPPurchaseInputValid(invalidPurchase)).toBe(false);
-            }
-        });
-
-        it('should return true if all required fields are non-empty', () => {
-            expect(isESPPPurchaseInputValid(validPurchase)).toBe(true);
+        it.each(['0', '-1'])('should reject an amount of %s', (value) => {
+            expect(parseLotInput({ ...validPurchase, shares: value })).toBeUndefined();
         });
     });
 });

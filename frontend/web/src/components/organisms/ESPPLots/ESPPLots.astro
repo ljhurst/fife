@@ -1,7 +1,22 @@
 ---
 import CellDetails from '@/components/molecules/CellDetails/CellDetails.astro';
+import FileUpload from '@/components/molecules/FileUpload/FileUpload.astro';
 import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
+import { ESPP_PURCHASE_INPUT_REQUIRED_FIELDS } from '@/pages/work/_espp.form';
 ---
+
+<div class="notification is-info is-light" x-cloak x-show="!data.user">
+    <div class="is-flex is-justify-content-space-between is-align-items-center">
+        <span>Saved in this browser only.</span>
+        <button class="button is-small" x-show="data.lots.length" @click="methods.clearBrowserLots">
+            Clear
+        </button>
+    </div>
+</div>
+
+<div class="notification is-danger is-light" x-cloak x-show="data.loadError || data.importError">
+    <span x-text="data.loadError || data.importError"></span>
+</div>
 
 <div class="price-bar mb-4">
     <NumberInput
@@ -11,12 +26,16 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
         onInput="methods.onMarketPriceInput"
     />
 
-    <button class="button is-primary" x-cloak x-show="data.user" @click="methods.openNewLotModal">
-        <span class="icon">
-            <i class="fas fa-plus"></i>
-        </span>
-        <span>Add ESPP Lot</span>
-    </button>
+    <div class="buttons mb-0">
+        <FileUpload label="Import CSV" />
+
+        <button class="button is-primary mb-0" @click="methods.openNewLotModal">
+            <span class="icon">
+                <i class="fas fa-plus"></i>
+            </span>
+            <span>Add ESPP Lot</span>
+        </button>
+    </div>
 </div>
 
 <div class="table-container">
@@ -39,7 +58,7 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
         <tbody>
             <template x-if="data.isLoadingESPPLots">
                 <tr>
-                    <td colspan="10">
+                    <td colspan="11">
                         <progress class="progress is-primary"> Loading... </progress>
                     </td>
                 </tr>
@@ -51,8 +70,11 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
                 "
             >
                 <tr>
-                    <td colspan="10">
-                        <div class="has-text-centered">No ESPP purchases found.</div>
+                    <td colspan="11">
+                        <div class="has-text-centered">
+                            No ESPP purchases found. Add a lot, or import a CSV with:{' '}
+                            {ESPP_PURCHASE_INPUT_REQUIRED_FIELDS.join(', ')}.
+                        </div>
                     </td>
                 </tr>
             </template>
@@ -270,7 +292,8 @@ import NumberInput from '@/components/molecules/NumberInput/NumberInput.astro';
         flex: none;
     }
 
-    .price-bar :global(.field) {
+    .price-bar :global(.field),
+    .price-bar :global(.file) {
         margin-bottom: 0;
     }
 </style>
