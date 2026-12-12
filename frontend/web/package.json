@@ -3,7 +3,7 @@
     "description": "Finance for Everyone",
     "author": "Luke Hurst <hurstlj@umich.edu>",
     "type": "module",
-    "version": "0.23.2",
+    "version": "0.24.0",
     "private": true,
     "scripts": {
         "check": "tsc --noEmit",
