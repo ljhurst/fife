@@ -1,5 +1,8 @@
 locals {
   lasso_issuer = "https://lasso.bylukehurst.com/"
+  api_domain   = "fife-api.bylukehurst.com"
+  # Also the audience of the tokens the API accepts, so the frontend must request this exact string.
+  api_url = "https://${local.api_domain}"
 
   # Keyed like the functions they invoke.
   routes = {
@@ -21,6 +24,8 @@ resource "aws_apigatewayv2_api" "main" {
   name          = "fife-api"
   protocol_type = "HTTP"
 
+  disable_execute_api_endpoint = true
+
   cors_configuration {
     allow_origins = ["*"]
     allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
@@ -34,6 +39,28 @@ resource "aws_apigatewayv2_stage" "prod" {
   auto_deploy = true
 }
 
+data "aws_acm_certificate" "wildcard" {
+  domain      = "*.bylukehurst.com"
+  statuses    = ["ISSUED"]
+  most_recent = true
+}
+
+resource "aws_apigatewayv2_domain_name" "api" {
+  domain_name = local.api_domain
+
+  domain_name_configuration {
+    certificate_arn = data.aws_acm_certificate.wildcard.arn
+    endpoint_type   = "REGIONAL"
+    security_policy = "TLS_1_2"
+  }
+}
+
+resource "aws_apigatewayv2_api_mapping" "api" {
+  api_id      = aws_apigatewayv2_api.main.id
+  domain_name = aws_apigatewayv2_domain_name.api.id
+  stage       = aws_apigatewayv2_stage.prod.id
+}
+
 # JWT authorizer backed by Lasso
 resource "aws_apigatewayv2_authorizer" "lasso" {
   api_id           = aws_apigatewayv2_api.main.id
@@ -42,7 +69,7 @@ resource "aws_apigatewayv2_authorizer" "lasso" {
   identity_sources = ["$request.header.Authorization"]
 
   jwt_configuration {
-    audience = [aws_apigatewayv2_stage.prod.invoke_url]
+    audience = [local.api_url]
     issuer   = local.lasso_issuer
   }
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, test, expect, vi } from 'vitest';
 
 import * as auth from '@/auth';
+import { API_URL } from '@/constants';
 
 describe('auth', () => {
     beforeEach(() => {
@@ -164,7 +165,7 @@ describe('auth', () => {
 
             expect(header).toEqual({ Authorization: 'Bearer new' });
             expect(userManager.signinSilent).toHaveBeenCalledWith({
-                resource: expect.stringContaining('execute-api'),
+                resource: API_URL,
             });
         });
 

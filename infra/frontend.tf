@@ -16,7 +16,7 @@ module "site" {
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data:",
-    "connect-src 'self' ${aws_apigatewayv2_api.main.api_endpoint} ${trimsuffix(local.lasso_issuer, "/")}",
+    "connect-src 'self' ${local.api_url} ${trimsuffix(local.lasso_issuer, "/")}",
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",

@@ -22,7 +22,12 @@ output "lambda_functions" {
   value       = { for key, function in aws_lambda_function.this : key => function.function_name }
 }
 
-output "api_gateway_invoke_url" {
-  description = "API Gateway invoke URL"
-  value       = aws_apigatewayv2_stage.prod.invoke_url
+output "api_url" {
+  description = "Where the API is served"
+  value       = local.api_url
+}
+
+output "api_cname_target" {
+  description = "Point a DNS-only CNAME for fife-api in Cloudflare at this hostname"
+  value       = aws_apigatewayv2_domain_name.api.domain_name_configuration[0].target_domain_name
 }
