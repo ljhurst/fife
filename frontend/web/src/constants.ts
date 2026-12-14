@@ -1,4 +1,4 @@
-const API_URL = 'https://fi37z0j9pg.execute-api.us-east-1.amazonaws.com/prod';
+const API_URL = 'https://fife-api.bylukehurst.com';
 
 const SITE_NAME = 'FiFE';
 const SITE_EMOJI = '🪈';
