@@ -1,12 +1,14 @@
-import type { PaySchedule } from '@fife/core';
+import type { PaySchedule, TaxRates } from '@fife/core';
 
 interface FinanceSettings {
     annualSalary: number;
     paySchedule: PaySchedule;
 }
 
+// A section is missing until it has been saved, and saving one keeps the others.
 interface Settings {
-    finance: FinanceSettings;
+    finance?: FinanceSettings;
+    tax?: TaxRates;
 }
 
 interface ChangeableSettings {

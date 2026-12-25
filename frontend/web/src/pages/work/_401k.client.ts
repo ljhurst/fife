@@ -65,8 +65,9 @@ function maximize401kXData(): Maximize401kXData {
 
                 const userSettings = await get(user.id);
 
-                this.data.annualSalary = userSettings.settings.finance.annualSalary.toString();
-                this.data.paySchedule = userSettings.settings.finance.paySchedule ?? '';
+                this.data.annualSalary =
+                    userSettings.settings.finance?.annualSalary.toString() ?? null;
+                this.data.paySchedule = userSettings.settings.finance?.paySchedule ?? '';
             },
             showMaximize401k(this: Maximize401kXData): boolean {
                 const input = parseInputs(this.data);

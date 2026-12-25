@@ -24,3 +24,5 @@ export { ESPPTaxOutcome } from '#/espp/tax-outcome.ts';
 export { calculatePaychecksRemaining } from '#/paycheck/remaining.ts';
 export type { PaychecksRemainingInput } from '#/paycheck/remaining.ts';
 export { PaySchedule, isPaySchedule } from '#/paycheck/schedule.ts';
+export { DEFAULT_TAX_RATES } from '#/tax-rates.ts';
+export type { TaxRates } from '#/tax-rates.ts';

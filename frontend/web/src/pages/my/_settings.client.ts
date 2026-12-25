@@ -1,9 +1,10 @@
-import { isPaySchedule } from '@fife/core';
+import { DEFAULT_TAX_RATES, isPaySchedule, type TaxRates } from '@fife/core';
 
-import { get, update } from '@/api/resources/user';
+import { get, update, UserNotFoundError } from '@/api/resources/user';
 import type { Settings } from '@/api/user-settings';
 import { getCurrentUser } from '@/auth';
 import { register } from '@/ui/alpine';
+import { toPercentInputs, parsePercentInputs, type TaxRateInputs } from '@/ui/tax-rates';
 import type { XData } from '@/ui/x-data';
 
 type SettingsXData = XData<
@@ -12,11 +13,16 @@ type SettingsXData = XData<
         paySchedule: string;
         isSaving: boolean;
         saveError: string | null;
+        taxRates: TaxRateInputs;
+        isSavingTaxRates: boolean;
+        taxSaveError: string | null;
     },
     {
         init: () => Promise<void>;
         isSaveDisabled: () => boolean;
         saveSettings: () => Promise<void>;
+        isTaxSaveDisabled: () => boolean;
+        saveTaxRates: () => Promise<void>;
     }
 >;
 
@@ -27,6 +33,10 @@ function settingsXData(): SettingsXData {
             paySchedule: '',
             isSaving: false,
             saveError: null,
+            // Blank until loaded, so defaults can't be saved over rates that failed to load.
+            taxRates: { federalOrdinary: '', federalLongTerm: '', state: '', local: '' },
+            isSavingTaxRates: false,
+            taxSaveError: null,
         },
         methods: {
             async init(this: SettingsXData): Promise<void> {
@@ -40,9 +50,17 @@ function settingsXData(): SettingsXData {
                 try {
                     const userSettings = await get(user.id);
 
-                    this.data.annualSalary = userSettings.settings.finance.annualSalary.toString();
-                    this.data.paySchedule = userSettings.settings.finance.paySchedule ?? '';
+                    const { finance, tax } = userSettings.settings;
+
+                    this.data.annualSalary = finance?.annualSalary.toString() ?? null;
+                    this.data.paySchedule = finance?.paySchedule ?? '';
+
+                    this.data.taxRates = toPercentInputs(tax ?? DEFAULT_TAX_RATES);
                 } catch (error) {
+                    if (error instanceof UserNotFoundError) {
+                        this.data.taxRates = toPercentInputs(DEFAULT_TAX_RATES);
+                    }
+
                     console.log('Error fetching user settings:', error);
                 }
             },
@@ -84,6 +102,35 @@ function settingsXData(): SettingsXData {
                     this.data.saveError = 'Failed to save settings. Please try again.';
                 } finally {
                     this.data.isSaving = false;
+                }
+            },
+            isTaxSaveDisabled(this: SettingsXData): boolean {
+                return !parsePercentInputs(this.data.taxRates) || this.data.isSavingTaxRates;
+            },
+            async saveTaxRates(this: SettingsXData): Promise<void> {
+                const tax: TaxRates | undefined = parsePercentInputs(this.data.taxRates);
+
+                if (!tax) {
+                    return;
+                }
+
+                const user = await getCurrentUser();
+
+                if (!user) {
+                    this.data.taxSaveError = 'No user is currently logged in.';
+                    return;
+                }
+
+                try {
+                    this.data.isSavingTaxRates = true;
+                    this.data.taxSaveError = null;
+
+                    await update(user.id, { tax });
+                } catch (error) {
+                    console.error('Error saving tax rates:', error);
+                    this.data.taxSaveError = 'Failed to save tax rates. Please try again.';
+                } finally {
+                    this.data.isSavingTaxRates = false;
                 }
             },
         },
