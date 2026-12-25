@@ -6,6 +6,7 @@ import (
 
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/service/dynamodb"
+	"github.com/aws/aws-sdk-go/service/dynamodb/dynamodbattribute"
 	"github.com/aws/aws-sdk-go/service/dynamodb/dynamodbiface"
 	"github.com/ljhurst/fife/pkg/models"
 	"github.com/stretchr/testify/assert"
@@ -17,6 +18,7 @@ type mockDynamoDBClient struct {
 	getItemError     error
 	updateItemOutput *dynamodb.UpdateItemOutput
 	updateItemError  error
+	updateItemInput  *dynamodb.UpdateItemInput
 }
 
 func (m *mockDynamoDBClient) GetItem(input *dynamodb.GetItemInput) (*dynamodb.GetItemOutput, error) {
@@ -41,6 +43,8 @@ func (m *mockDynamoDBClient) UpdateItem(input *dynamodb.UpdateItemInput) (*dynam
 	if !ok || userID.S == nil {
 		return nil, errors.New("missing or invalid userId key")
 	}
+
+	m.updateItemInput = input
 
 	return m.updateItemOutput, m.updateItemError
 }
@@ -74,7 +78,7 @@ func TestGetUser(t *testing.T) {
 			expectedUser: &models.User{
 				UserID: "user123",
 				Settings: models.UserSettings{
-					Finance: models.UserFinanceSettings{
+					Finance: &models.UserFinanceSettings{
 						AnnualSalary: 100000,
 						PaySchedule:  "biweekly",
 					},
@@ -152,7 +156,7 @@ func TestUpdateUserSettings(t *testing.T) {
 			name:   "Success",
 			userID: "user123",
 			settings: models.UserSettings{
-				Finance: models.UserFinanceSettings{
+				Finance: &models.UserFinanceSettings{
 					AnnualSalary: 120000,
 					PaySchedule:  "semimonthly-15-last",
 				},
@@ -174,7 +178,7 @@ func TestUpdateUserSettings(t *testing.T) {
 			expectedUser: &models.User{
 				UserID: "user123",
 				Settings: models.UserSettings{
-					Finance: models.UserFinanceSettings{
+					Finance: &models.UserFinanceSettings{
 						AnnualSalary: 120000,
 						PaySchedule:  "semimonthly-15-last",
 					},
@@ -188,7 +192,7 @@ func TestUpdateUserSettings(t *testing.T) {
 			name:   "DynamoDB Error",
 			userID: "user123",
 			settings: models.UserSettings{
-				Finance: models.UserFinanceSettings{
+				Finance: &models.UserFinanceSettings{
 					AnnualSalary: 120000,
 					PaySchedule:  "semimonthly-15-last",
 				},
@@ -202,7 +206,7 @@ func TestUpdateUserSettings(t *testing.T) {
 			name:   "Unmarshal Error",
 			userID: "user123",
 			settings: models.UserSettings{
-				Finance: models.UserFinanceSettings{
+				Finance: &models.UserFinanceSettings{
 					AnnualSalary: 120000,
 					PaySchedule:  "semimonthly-15-last",
 				},
@@ -226,6 +230,7 @@ func TestUpdateUserSettings(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mockSvc := &mockDynamoDBClient{
+				getItemOutput:    &dynamodb.GetItemOutput{},
 				updateItemOutput: tc.mockOutput,
 				updateItemError:  tc.mockError,
 			}
@@ -240,4 +245,41 @@ func TestUpdateUserSettings(t *testing.T) {
 			assert.Equal(t, tc.expectedUser, user)
 		})
 	}
+}
+
+func TestUpdateUserSettingsKeepsOtherSections(t *testing.T) {
+	mockSvc := &mockDynamoDBClient{
+		getItemOutput: &dynamodb.GetItemOutput{
+			Item: map[string]*dynamodb.AttributeValue{
+				"userId": {S: aws.String("user123")},
+				"settings": {M: map[string]*dynamodb.AttributeValue{
+					"finance": {M: map[string]*dynamodb.AttributeValue{
+						"annualSalary": {N: aws.String("100000")},
+						"paySchedule":  {S: aws.String("biweekly")},
+					}},
+				}},
+			},
+		},
+		updateItemOutput: &dynamodb.UpdateItemOutput{},
+	}
+
+	_, err := UpdateUserSettings(mockSvc, "user123", models.UserSettings{
+		Tax: &models.UserTaxSettings{FederalOrdinary: 0.32},
+	})
+
+	assert.NoError(t, err)
+
+	written := map[string]models.UserSettings{}
+	for _, value := range mockSvc.updateItemInput.ExpressionAttributeValues {
+		if value.M != nil {
+			settings := models.UserSettings{}
+			assert.NoError(t, dynamodbattribute.UnmarshalMap(value.M, &settings))
+			written["settings"] = settings
+		}
+	}
+
+	assert.Equal(t, models.UserSettings{
+		Finance: &models.UserFinanceSettings{AnnualSalary: 100000, PaySchedule: "biweekly"},
+		Tax:     &models.UserTaxSettings{FederalOrdinary: 0.32},
+	}, written["settings"])
 }

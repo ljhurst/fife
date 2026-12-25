@@ -17,6 +17,8 @@ const (
 func GetUser(svc dynamodbiface.DynamoDBAPI, userID string) (*models.User, error) {
 	input := &dynamodb.GetItemInput{
 		TableName: aws.String(TableName),
+		// Saving settings merges into what is read, so a stale read would undo a recent save.
+		ConsistentRead: aws.Bool(true),
 		Key: map[string]*dynamodb.AttributeValue{
 			"userId": {
 				S: aws.String(userID),
@@ -42,7 +44,18 @@ func GetUser(svc dynamodbiface.DynamoDBAPI, userID string) (*models.User, error)
 	return user, nil
 }
 
-func UpdateUserSettings(svc dynamodbiface.DynamoDBAPI, userID string, settings models.UserSettings) (*models.User, error) {
+// UpdateUserSettings replaces the sections given and keeps the others.
+func UpdateUserSettings(svc dynamodbiface.DynamoDBAPI, userID string, changes models.UserSettings) (*models.User, error) {
+	user, err := GetUser(svc, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	settings := changes
+	if user != nil {
+		settings = user.Settings.Merge(changes)
+	}
+
 	currentTime := utils.GetCurrentTimeUTC()
 
 	update := expression.Set(expression.Name("settings"), expression.Value(settings))
