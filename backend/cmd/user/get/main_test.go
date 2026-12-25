@@ -38,7 +38,7 @@ func TestHandler(t *testing.T) {
 			mockUser: &models.User{
 				UserID: "user123",
 				Settings: models.UserSettings{
-					Finance: models.UserFinanceSettings{
+					Finance: &models.UserFinanceSettings{
 						AnnualSalary: 100000,
 						PaySchedule:  "biweekly",
 					},

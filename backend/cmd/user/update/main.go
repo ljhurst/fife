@@ -32,7 +32,7 @@ func handlerWithDeps(updateUserSettingsFn updateUserSettingsFunc) func(ctx conte
 			return utils.InvalidRequestBodyError()
 		}
 
-		if !userSettings.Finance.HasKnownPaySchedule() {
+		if !userSettings.IsValid() {
 			return utils.InvalidRequestBodyError()
 		}
 
