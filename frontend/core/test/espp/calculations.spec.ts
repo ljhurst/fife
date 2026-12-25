@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
 import {
+    DEFAULT_TAX_RATES,
     ESPPDispositionName,
     ESPPTaxOutcome,
     calculateSaleOutcome,
     calculateScenario,
     parseLot,
 } from '#/index.ts';
-import type { ESPPDispositions, ESPPPlanTerms } from '#/index.ts';
+import type { ESPPDispositions, ESPPPlanTerms, TaxRates } from '#/index.ts';
 
 const TERMS: ESPPPlanTerms = { discountRate: 0.15 };
 
@@ -42,15 +43,20 @@ const LOSS_PURCHASE = {
     shares: '10',
 };
 
-function dispositionsAt(marketPrice: number, shares: string): ESPPDispositions {
-    return calculateScenario(parseLot({ ...LOSS_PURCHASE, shares }), TERMS, marketPrice)
+function dispositionsAt(
+    marketPrice: number,
+    shares: string,
+    rates: TaxRates = DEFAULT_TAX_RATES,
+): ESPPDispositions {
+    return calculateScenario(parseLot({ ...LOSS_PURCHASE, shares }), TERMS, marketPrice, rates)
         .dispositions;
 }
 
 function dispositionNameForSaleOn(date: string): ESPPDispositionName {
     const sale = { id: 's', date: new Date(date), price: 120, shares: 10 };
 
-    return calculateSaleOutcome(parseLot(LOSS_PURCHASE), TERMS, sale).disposition.name;
+    return calculateSaleOutcome(parseLot(LOSS_PURCHASE), TERMS, sale, DEFAULT_TAX_RATES).disposition
+        .name;
 }
 
 describe('espp-calculations', () => {
@@ -63,7 +69,12 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice;
 
-                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
+                const { gains, dispositions } = calculateScenario(
+                    lot,
+                    TERMS,
+                    marketPrice,
+                    DEFAULT_TAX_RATES,
+                );
 
                 expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
                 expect(gains.market).toBe(0);
@@ -84,7 +95,12 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice + 5;
 
-                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
+                const { gains, dispositions } = calculateScenario(
+                    lot,
+                    TERMS,
+                    marketPrice,
+                    DEFAULT_TAX_RATES,
+                );
 
                 expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
                 expect(gains.market).toBeCloseTo(482.65, 2);
@@ -105,7 +121,12 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice - 10;
 
-                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
+                const { gains, dispositions } = calculateScenario(
+                    lot,
+                    TERMS,
+                    marketPrice,
+                    DEFAULT_TAX_RATES,
+                );
 
                 expect(gains.discountAmount).toBeCloseTo(4773.42, 2);
                 expect(gains.market).toBeCloseTo(-965.3, 2);
@@ -126,7 +147,12 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice;
 
-                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
+                const { gains, dispositions } = calculateScenario(
+                    lot,
+                    TERMS,
+                    marketPrice,
+                    DEFAULT_TAX_RATES,
+                );
 
                 expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
                 expect(gains.market).toBe(0);
@@ -147,7 +173,12 @@ describe('espp-calculations', () => {
 
                 const marketPrice = 70.0;
 
-                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
+                const { gains, dispositions } = calculateScenario(
+                    lot,
+                    TERMS,
+                    marketPrice,
+                    DEFAULT_TAX_RATES,
+                );
 
                 expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
                 expect(gains.market).toBeCloseTo(977.02, 2);
@@ -168,7 +199,12 @@ describe('espp-calculations', () => {
 
                 const marketPrice = lot.offerEndPrice - 5;
 
-                const { gains, dispositions } = calculateScenario(lot, TERMS, marketPrice);
+                const { gains, dispositions } = calculateScenario(
+                    lot,
+                    TERMS,
+                    marketPrice,
+                    DEFAULT_TAX_RATES,
+                );
 
                 expect(gains.discountAmount).toBeCloseTo(1426.57, 2);
                 expect(gains.market).toBeCloseTo(-749.25, 2);
@@ -204,11 +240,42 @@ describe('espp-calculations', () => {
         });
     });
 
+    describe('state and local tax', () => {
+        const rates = { federalOrdinary: 0.32, federalLongTerm: 0.15, state: 0.09, local: 0.01 };
+
+        test('should tax all ESPP income and gains at the state and local rates', () => {
+            // $250 of discount and $100 of market gain on 10 shares.
+            const { disqualifyingLTCG } = dispositionsAt(120, '10', rates);
+
+            expect(disqualifyingLTCG.taxes.ordinaryIncome).toBeCloseTo(80, 2);
+            expect(disqualifyingLTCG.taxes.ltcg).toBeCloseTo(15, 2);
+            expect(disqualifyingLTCG.taxes.state).toBeCloseTo(31.5, 2);
+            expect(disqualifyingLTCG.taxes.local).toBeCloseTo(3.5, 2);
+            expect(disqualifyingLTCG.taxes.total).toBeCloseTo(130, 2);
+        });
+
+        test('should let a capped capital loss reduce state and local tax', () => {
+            // $2,500 of discount and a $5,000 loss, of which $3,000 counts.
+            const { taxes } = dispositionsAt(60, '100', rates).disqualifyingSTCG;
+
+            expect(taxes.stcg).toBeCloseTo(-960, 2);
+            expect(taxes.ordinaryIncome).toBeCloseTo(800, 2);
+            expect(taxes.state).toBeCloseTo(-45, 2);
+            expect(taxes.local).toBeCloseTo(-5, 2);
+            expect(taxes.total).toBeCloseTo(-210, 2);
+        });
+    });
+
     describe('calculateSaleOutcome', () => {
         test('should split the gain on the shares sold', () => {
             const sale = { id: 's', date: new Date('2025-04-02'), price: 120, shares: 4 };
 
-            const { gains } = calculateSaleOutcome(parseLot(LOSS_PURCHASE), TERMS, sale);
+            const { gains } = calculateSaleOutcome(
+                parseLot(LOSS_PURCHASE),
+                TERMS,
+                sale,
+                DEFAULT_TAX_RATES,
+            );
 
             expect(gains).toEqual({ discountAmount: 100, market: 40, total: 140 });
         });
@@ -243,7 +310,12 @@ describe('espp-calculations', () => {
         test('should tax a qualifying sale at the discount given', () => {
             const terms = { discountRate: 0.1 };
 
-            const { dispositions } = calculateScenario(parseLot(LOSS_PURCHASE), terms, 120);
+            const { dispositions } = calculateScenario(
+                parseLot(LOSS_PURCHASE),
+                terms,
+                120,
+                DEFAULT_TAX_RATES,
+            );
 
             expect(dispositions.qualifying.taxes.total).toBeCloseTo(61.5, 2);
         });
@@ -310,7 +382,12 @@ describe('espp-calculations', () => {
                 ],
             ],
         ])('should rank outcomes by tax when %s', (_, record, marketPrice, expected) => {
-            const scenario = calculateScenario(parseLot(record), TERMS, marketPrice);
+            const scenario = calculateScenario(
+                parseLot(record),
+                TERMS,
+                marketPrice,
+                DEFAULT_TAX_RATES,
+            );
 
             expect(summarize(scenario.dispositions)).toEqual(expected);
         });
@@ -326,6 +403,7 @@ describe('espp-calculations', () => {
                 parseLot(BOUGHT_AFTER_A_FALL),
                 TERMS,
                 sale,
+                DEFAULT_TAX_RATES,
             );
 
             expect(disposition.outcome).toBe(expected);
@@ -336,8 +414,8 @@ describe('espp-calculations', () => {
         test('should leave an earlier result and the lot unchanged', () => {
             const lot = parseLot(LOSS_PURCHASE);
 
-            const at120 = calculateScenario(lot, TERMS, 120);
-            calculateScenario(lot, TERMS, 70);
+            const at120 = calculateScenario(lot, TERMS, 120, DEFAULT_TAX_RATES);
+            calculateScenario(lot, TERMS, 70, DEFAULT_TAX_RATES);
 
             expect(at120.dispositions.qualifying.taxes.total).toBeCloseTo(66, 2);
             expect(lot).toEqual(parseLot(LOSS_PURCHASE));

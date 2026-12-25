@@ -38,7 +38,7 @@ func TestHandler(t *testing.T) {
 			mockUser: &models.User{
 				UserID: "user123",
 				Settings: models.UserSettings{
-					Finance: models.UserFinanceSettings{
+					Finance: &models.UserFinanceSettings{
 						AnnualSalary: 120000,
 						PaySchedule:  "semimonthly-15-last",
 					},
@@ -71,6 +71,18 @@ func TestHandler(t *testing.T) {
 			request:            requestWithSub("user123", `{"finance":{"annualSalary":120000,"paySchedule":"fortnightly"}}`),
 			mockUser:           nil,
 			mockError:          nil,
+			expectedStatusCode: 400,
+			expectedBody:       `{"error":"Invalid request body"}`,
+		},
+		{
+			name:               "Tax Rate Above 100%",
+			request:            requestWithSub("user123", `{"tax":{"federalOrdinary":24,"federalLongTerm":0.15,"state":0,"local":0}}`),
+			expectedStatusCode: 400,
+			expectedBody:       `{"error":"Invalid request body"}`,
+		},
+		{
+			name:               "No Sections",
+			request:            requestWithSub("user123", `{}`),
 			expectedStatusCode: 400,
 			expectedBody:       `{"error":"Invalid request body"}`,
 		},

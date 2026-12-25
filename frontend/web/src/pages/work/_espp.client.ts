@@ -1,4 +1,10 @@
-import { type ESPPLot, type ESPPPlan, ESPPTaxOutcome } from '@fife/core';
+import {
+    DEFAULT_TAX_RATES,
+    type ESPPLot,
+    type ESPPPlan,
+    ESPPTaxOutcome,
+    type TaxRates,
+} from '@fife/core';
 
 import type { CurrentUser } from '@/auth';
 import { getCurrentUser } from '@/auth';
@@ -23,9 +29,11 @@ import {
 } from '@/pages/work/_espp.view';
 import { browserStore } from '@/store/browser';
 import { storeFor } from '@/store/for-user';
+import { loadTaxRates, TaxRatesSource } from '@/store/tax-rates';
 import { register } from '@/ui/alpine';
 import { isLastElement } from '@/ui/array';
 import { ESPPTab } from '@/ui/espp-tab';
+import { describeTaxRates } from '@/ui/tax-rates';
 import type { XData } from '@/ui/x-data';
 
 type PurchaseTableXData = XData<
@@ -34,6 +42,8 @@ type PurchaseTableXData = XData<
         activeTab: ESPPTab;
         symbols: string[];
         marketPrices: Record<string, string>;
+        taxRates: TaxRates;
+        taxRatesSource: TaxRatesSource;
         selectedPlanId: string;
         lots: ESPPLot[];
         displayPurchases: ESPPPurchaseTaxesUI[];
@@ -55,6 +65,7 @@ type PurchaseTableXData = XData<
         load: () => Promise<void>;
         setLots: (lots: ESPPLot[]) => void;
         renderTables: () => void;
+        taxRatesSummary: () => string;
         onFileUpload: (event: CustomEvent) => Promise<void>;
         confirmImport: () => Promise<void>;
         closeImport: () => void;
@@ -80,6 +91,8 @@ function purchaseTableXData(): PurchaseTableXData {
             activeTab: ESPPTab.LOTS,
             symbols: [],
             marketPrices: {},
+            taxRates: DEFAULT_TAX_RATES,
+            taxRatesSource: TaxRatesSource.DEFAULT,
             selectedPlanId: '',
             ...createPlansData(),
             lots: [],
@@ -113,7 +126,13 @@ function purchaseTableXData(): PurchaseTableXData {
                     this.data.isLoadingESPPLots = true;
                     this.data.loadError = '';
                     const store = storeFor(this.data.user);
-                    const [plans, lots] = await Promise.all([store.listPlans(), store.listLots()]);
+                    const [plans, lots, tax] = await Promise.all([
+                        store.listPlans(),
+                        store.listLots(),
+                        loadTaxRates(this.data.user),
+                    ]);
+                    this.data.taxRates = tax.rates;
+                    this.data.taxRatesSource = tax.source;
                     this.data.plans = plans;
                     this.methods.setLots.bind(this)(lots);
                 } catch (error) {
@@ -128,14 +147,22 @@ function purchaseTableXData(): PurchaseTableXData {
                 this.methods.renderTables.bind(this)();
             },
             renderTables(this: PurchaseTableXData): void {
-                const { lots, plans, marketPrices } = this.data;
+                const { lots, plans, marketPrices, taxRates } = this.data;
 
                 this.data.symbols = [...new Set(plans.map(({ symbol }) => symbol))];
                 this.data.lotCounts = Object.fromEntries(
                     plans.map(({ id }) => [id, lots.filter((lot) => lot.planId === id).length]),
                 );
-                this.data.displayPurchases = convertLotsToUIState(lots, plans, marketPrices);
-                this.data.displaySales = convertSalesToUIState(lots, plans);
+                this.data.displayPurchases = convertLotsToUIState(
+                    lots,
+                    plans,
+                    marketPrices,
+                    taxRates,
+                );
+                this.data.displaySales = convertSalesToUIState(lots, plans, taxRates);
+            },
+            taxRatesSummary(this: PurchaseTableXData): string {
+                return describeTaxRates(this.data.taxRates);
             },
             async onFileUpload(this: PurchaseTableXData, event: CustomEvent): Promise<void> {
                 if (!event.detail) {

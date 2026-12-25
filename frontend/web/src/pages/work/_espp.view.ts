@@ -10,6 +10,7 @@ import {
     type ESPPPlan,
     type ESPPTaxes,
     ESPPTaxOutcome,
+    type TaxRates,
 } from '@fife/core';
 
 import { formatDateYYYYMMDD } from '@/format/date';
@@ -85,13 +86,14 @@ function convertLotsToUIState(
     lots: ESPPLot[],
     plans: ESPPPlan[],
     marketPrices: Record<string, string>,
+    rates: TaxRates,
 ): ESPPPurchaseTaxesUI[] {
     const lotsUIState = lots.map((lot) => {
         const plan = plans.find(({ id }) => id === lot.planId);
         const marketPrice = plan ? parseFloat(marketPrices[plan.symbol] ?? '') : NaN;
         const scenario =
             plan && !Number.isNaN(marketPrice)
-                ? calculateScenario(lot, plan, marketPrice)
+                ? calculateScenario(lot, plan, marketPrice, rates)
                 : undefined;
 
         return {
@@ -114,7 +116,11 @@ function convertLotsToUIState(
     return sortArrayOfObjectsByKey(lotsUIState, 'grantDate');
 }
 
-function convertSalesToUIState(lots: ESPPLot[], plans: ESPPPlan[]): ESPPSaleTaxesUI[] {
+function convertSalesToUIState(
+    lots: ESPPLot[],
+    plans: ESPPPlan[],
+    rates: TaxRates,
+): ESPPSaleTaxesUI[] {
     const salesUIState = lots.flatMap((lot) => {
         const plan = plans.find(({ id }) => id === lot.planId);
 
@@ -123,7 +129,7 @@ function convertSalesToUIState(lots: ESPPLot[], plans: ESPPPlan[]): ESPPSaleTaxe
         }
 
         return lot.sales.map((sale) => {
-            const { gains, disposition } = calculateSaleOutcome(lot, plan, sale);
+            const { gains, disposition } = calculateSaleOutcome(lot, plan, sale, rates);
 
             return {
                 id: sale.id,
@@ -212,28 +218,15 @@ function _convertTaxestoUI(taxes: ESPPTaxes): ESPPTaxesUI {
 }
 
 function _convertTaxestoDetailsUI(taxes: ESPPTaxes): ESPPDetailsUI[] {
-    const details: ESPPDetailsUI[] = [];
+    const lines = [
+        { label: 'Federal Ordinary Income', tax: taxes.ordinaryIncome },
+        { label: 'Federal STCG', tax: taxes.stcg },
+        { label: 'Federal LTCG', tax: taxes.ltcg },
+        { label: 'State', tax: taxes.state },
+        { label: 'Local', tax: taxes.local },
+    ];
 
-    if (taxes.ordinaryIncome) {
-        details.push({
-            label: 'Ordinary Income',
-            amount: formatUSD(taxes.ordinaryIncome),
-        });
-    }
-
-    if (taxes.stcg) {
-        details.push({
-            label: 'STCG',
-            amount: formatUSD(taxes.stcg),
-        });
-    }
-
-    if (taxes.ltcg) {
-        details.push({
-            label: 'LTCG',
-            amount: formatUSD(taxes.ltcg),
-        });
-    }
-
-    return details;
+    return lines
+        .filter(({ tax }) => tax)
+        .map(({ label, tax }) => ({ label, amount: formatUSD(tax) }));
 }

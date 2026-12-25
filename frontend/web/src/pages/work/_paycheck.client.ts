@@ -46,7 +46,7 @@ function paychecksRemainingXData(): PaychecksRemainingXData {
 
                 const userSettings = await get(user.id);
 
-                this.data.paySchedule = userSettings.settings.finance.paySchedule ?? '';
+                this.data.paySchedule = userSettings.settings.finance?.paySchedule ?? '';
             },
             showPaychecksRemaining(this: PaychecksRemainingXData): boolean {
                 const input = parsePaycheckRemainingInputs(this.data);

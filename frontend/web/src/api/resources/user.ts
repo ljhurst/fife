@@ -3,6 +3,13 @@ import { CACHE_BASE_USER } from '@/api/constants';
 import { request, RequestError } from '@/api/request';
 import type { Settings, RawUserSettings, UserSettings } from '@/api/user-settings';
 
+class UserNotFoundError extends Error {
+    constructor(userId: string) {
+        super(`User not found: ${userId}`);
+        this.name = 'UserNotFoundError';
+    }
+}
+
 async function get(userId: string): Promise<UserSettings> {
     const cacheKey = getCacheKey([CACHE_BASE_USER, userId]);
     const cachedUser = getCachedItem(cacheKey) as RawUserSettings | null;
@@ -13,7 +20,7 @@ async function get(userId: string): Promise<UserSettings> {
 
     const response = await request('GET', '/user').catch((error: unknown) => {
         if (error instanceof RequestError && error.status === 404) {
-            throw new Error(`User not found: ${userId}`);
+            throw new UserNotFoundError(userId);
         }
 
         throw error;
@@ -36,7 +43,7 @@ async function update(userId: string, userSettings: Settings): Promise<UserSetti
     return parseRawUser(rawUser);
 }
 
-export { get, update };
+export { get, update, UserNotFoundError };
 
 function parseRawUser(rawUser: RawUserSettings): UserSettings {
     return {
