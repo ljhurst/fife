@@ -2,8 +2,6 @@ export { calculateMaximize401k } from '#/401k/maximize.ts';
 export type { Maximize401kBreakdown, Maximize401kInput } from '#/401k/maximize.ts';
 export {
     CAPITAL_LOSS_INCOME_OFFSET_LIMIT,
-    LONG_TERM_CAPITAL_GAINS_TAX_RATE,
-    ORDINARY_INCOME_TAX_RATE,
     calculateDiscountAmount,
     calculateSaleOutcome,
     calculateScenario,

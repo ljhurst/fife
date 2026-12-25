@@ -1,4 +1,4 @@
-import { parseLot, type ESPPLot, type ESPPPlan } from '@fife/core';
+import { DEFAULT_TAX_RATES, parseLot, type ESPPLot, type ESPPPlan } from '@fife/core';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -27,8 +27,8 @@ const PLAN: ESPPPlan = {
 };
 
 function stcgTaxesAt(marketPrice: number): ESPPTaxesUI {
-    return convertLotsToUIState([LOT], [PLAN], { NKE: String(marketPrice) })[0]!.dispositions!
-        .disqualifyingSTCG.taxes;
+    return convertLotsToUIState([LOT], [PLAN], { NKE: String(marketPrice) }, DEFAULT_TAX_RATES)[0]!
+        .dispositions!.disqualifyingSTCG.taxes;
 }
 
 describe('convertLotsToUIState', () => {
@@ -36,8 +36,8 @@ describe('convertLotsToUIState', () => {
         const taxes = stcgTaxesAt(60);
 
         expect(taxes.details).toEqual([
-            { label: 'Ordinary Income', amount: '$600.00' },
-            { label: 'STCG', amount: '-$720.00' },
+            { label: 'Federal Ordinary Income', amount: '$600.00' },
+            { label: 'Federal STCG', amount: '-$720.00' },
         ]);
         expect(taxes.lossCarryforward).toBe('$2,000.00');
     });
@@ -47,9 +47,23 @@ describe('convertLotsToUIState', () => {
     });
 });
 
+describe('convertLotsToUIState with state and local rates', () => {
+    test('should show federal, state and local tax separately', () => {
+        const rates = { ...DEFAULT_TAX_RATES, state: 0.09, local: 0.01 };
+
+        const rows = convertLotsToUIState([LOT], [PLAN], { NKE: '110' }, rates);
+
+        expect(rows[0]!.dispositions!.disqualifyingSTCG.taxes.details).toEqual([
+            { label: 'Federal Ordinary Income', amount: '$600.00' },
+            { label: 'State', amount: '$225.00' },
+            { label: 'Local', amount: '$25.00' },
+        ]);
+    });
+});
+
 describe('convertLotsToUIState without a price', () => {
     test('should show the discount and no outcomes', () => {
-        const [row] = convertLotsToUIState([LOT], [PLAN], {});
+        const [row] = convertLotsToUIState([LOT], [PLAN], {}, DEFAULT_TAX_RATES);
 
         expect(row!.gains.discountAmount).toBe('$2,500.00');
         expect(row!.gains.total).toBeUndefined();
@@ -62,7 +76,12 @@ describe('convertLotsToUIState with plans', () => {
         const other: ESPPPlan = { ...PLAN, id: 'abc', symbol: 'ABC', discountRate: 0.1 };
         const lots = [LOT, { ...LOT, id: '2', planId: 'abc' }];
 
-        const rows = convertLotsToUIState(lots, [PLAN, other], { NKE: '100', ABC: '60' });
+        const rows = convertLotsToUIState(
+            lots,
+            [PLAN, other],
+            { NKE: '100', ABC: '60' },
+            DEFAULT_TAX_RATES,
+        );
         const [nke, abc] = ['1', '2'].map((id) => rows.find((row) => row.id === id)!);
 
         expect([nke!.symbol, abc!.symbol]).toEqual(['NKE', 'ABC']);
@@ -74,7 +93,12 @@ describe('convertLotsToUIState with plans', () => {
     });
 
     test('should leave a lot without a plan untaxed', () => {
-        const [row] = convertLotsToUIState([{ ...LOT, planId: 'gone' }], [PLAN], { NKE: '100' });
+        const [row] = convertLotsToUIState(
+            [{ ...LOT, planId: 'gone' }],
+            [PLAN],
+            { NKE: '100' },
+            DEFAULT_TAX_RATES,
+        );
 
         expect(row!.symbol).toBe('');
         expect(row!.dispositions).toBeUndefined();
@@ -85,7 +109,7 @@ describe('convertSalesToUIState', () => {
     test('should build a row for each sale with its outcome', () => {
         const sale = { id: 's', date: new Date('2025-04-02'), price: 120, shares: 10 };
 
-        const rows = convertSalesToUIState([{ ...LOT, sales: [sale] }], [PLAN]);
+        const rows = convertSalesToUIState([{ ...LOT, sales: [sale] }], [PLAN], DEFAULT_TAX_RATES);
 
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({

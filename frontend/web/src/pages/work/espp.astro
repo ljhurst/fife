@@ -6,6 +6,7 @@ import ESPPMethodology from '@/components/organisms/ESPPMethodology/ESPPMethodol
 import ESPPPlans from '@/components/organisms/ESPPPlans/ESPPPlans.astro';
 import PlanModal from '@/components/organisms/ESPPPlans/PlanModal.astro';
 import ESPPSalesTable from '@/components/organisms/ESPPSalesTable/ESPPSalesTable.astro';
+import { ROUTES } from '@/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
 ---
@@ -41,6 +42,20 @@ import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
     <section class="section">
         <div class="container">
             <div x-data="purchaseTableXData()" x-init="methods.init" @upload="methods.onFileUpload">
+                <p
+                    class="notification is-warning is-light"
+                    x-cloak
+                    x-show="!data.isLoadingESPPLots && data.taxRatesSource !== 'saved'"
+                >
+                    <span x-show="data.taxRatesSource === 'unavailable'">
+                        Your saved tax rates could not be loaded.
+                    </span>
+                    Using default rates: <span x-text="methods.taxRatesSummary"></span>.
+                    {' '}
+                    <a x-show="data.user" href={`/${ROUTES.MY_SETTINGS}`}>Add your rates</a>
+                    <span x-show="!data.user">Sign in to use your own.</span>
+                </p>
+
                 <div class="block">
                     <div class="tabs">
                         <ul role="tablist">
@@ -96,8 +111,8 @@ import { ESPPTab, ESPP_TAB_OPTIONS } from '@/ui/espp-tab';
                 <NewLotModal />
                 <PlanModal />
                 <ImportModal />
+                <ESPPMethodology />
             </div>
-            <ESPPMethodology />
         </div>
     </section>
 

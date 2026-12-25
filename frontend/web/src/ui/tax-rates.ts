@@ -1,6 +1,6 @@
 import type { TaxRates } from '@fife/core';
 
-import { round } from '@/format/number';
+import { formatPercent, round } from '@/format/number';
 import { hasAllValues } from '@/ui/form';
 
 /** Rates as typed into a form, in percent. */
@@ -12,6 +12,14 @@ const TAX_RATE_FIELDS: readonly { key: keyof TaxRates; label: string }[] = [
     { key: 'state', label: 'State' },
     { key: 'local', label: 'Local' },
 ];
+
+function describeTaxRates(rates: TaxRates): string {
+    return (
+        `${formatPercent(rates.federalOrdinary)} federal ordinary income, ` +
+        `${formatPercent(rates.federalLongTerm)} federal long-term capital gains, ` +
+        `${formatPercent(rates.state)} state and ${formatPercent(rates.local)} local`
+    );
+}
 
 function toPercentInputs(rates: TaxRates): TaxRateInputs {
     const toPercent = (rate: number): string => String(round(rate * 100, 4));
@@ -42,5 +50,5 @@ function parsePercentInputs(inputs: TaxRateInputs): TaxRates | undefined {
     return hasAllValues(rates) ? rates : undefined;
 }
 
-export { TAX_RATE_FIELDS, parsePercentInputs, toPercentInputs };
+export { TAX_RATE_FIELDS, describeTaxRates, parsePercentInputs, toPercentInputs };
 export type { TaxRateInputs };
