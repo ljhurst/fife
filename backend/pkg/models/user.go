@@ -1,6 +1,10 @@
 package models
 
-import "slices"
+import (
+	"encoding/json"
+	"errors"
+	"slices"
+)
 
 var paySchedules = []string{"weekly", "biweekly", "semimonthly-15-last", "semimonthly-1-15", "monthly"}
 
@@ -27,6 +31,32 @@ type User struct {
 	Settings  UserSettings `json:"settings" dynamodbav:"settings"`
 	CreatedAt string       `json:"createdAt" dynamodbav:"createdAt"`
 	UpdatedAt string       `json:"updatedAt" dynamodbav:"updatedAt"`
+}
+
+// UnmarshalJSON rejects a missing rate, which would otherwise be saved as no tax.
+func (t *UserTaxSettings) UnmarshalJSON(data []byte) error {
+	var rates struct {
+		FederalOrdinary *float64 `json:"federalOrdinary"`
+		FederalLongTerm *float64 `json:"federalLongTerm"`
+		State           *float64 `json:"state"`
+		Local           *float64 `json:"local"`
+	}
+	if err := json.Unmarshal(data, &rates); err != nil {
+		return err
+	}
+
+	if rates.FederalOrdinary == nil || rates.FederalLongTerm == nil || rates.State == nil || rates.Local == nil {
+		return errors.New("every tax rate is required")
+	}
+
+	*t = UserTaxSettings{
+		FederalOrdinary: *rates.FederalOrdinary,
+		FederalLongTerm: *rates.FederalLongTerm,
+		State:           *rates.State,
+		Local:           *rates.Local,
+	}
+
+	return nil
 }
 
 // IsValid reports whether there is at least one section and each one given is usable.

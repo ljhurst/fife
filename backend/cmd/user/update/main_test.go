@@ -81,6 +81,18 @@ func TestHandler(t *testing.T) {
 			expectedBody:       `{"error":"Invalid request body"}`,
 		},
 		{
+			name:               "Missing Tax Rate",
+			request:            requestWithSub("user123", `{"tax":{"federalOrdinary":0.32,"federalLongTerm":0.15,"state":0.09}}`),
+			expectedStatusCode: 400,
+			expectedBody:       `{"error":"Invalid request body"}`,
+		},
+		{
+			name:               "Null Tax Rate",
+			request:            requestWithSub("user123", `{"tax":{"federalOrdinary":0.32,"federalLongTerm":0.15,"state":0.09,"local":null}}`),
+			expectedStatusCode: 400,
+			expectedBody:       `{"error":"Invalid request body"}`,
+		},
+		{
 			name:               "No Sections",
 			request:            requestWithSub("user123", `{}`),
 			expectedStatusCode: 400,
